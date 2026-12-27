@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../libs/Bus.php';
+require_once __DIR__ . '/../libs/Form.php';
 require_once __DIR__ . '/../libs/Network.php';
 
 class UTSController extends IPSModule
@@ -66,6 +67,7 @@ class UTSController extends IPSModule
                     .'else { echo "Zertifikat erneut prüfen."; }'
             ];
         }
+        $form['actions'][] = UTSForm::footer();
         return json_encode($form);
     }
 

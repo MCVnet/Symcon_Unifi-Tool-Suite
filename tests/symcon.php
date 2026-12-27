@@ -13,7 +13,14 @@ foreach (glob(__DIR__.'/../*/module.json') as $file) {
     if ($meta['type'] === 3 && !IPS_GetInstance($instance)['ConnectionID']) {
         throw new Exception('Fehlender Controller');
     }
-    json_decode(IPS_GetConfigurationForm($instance), true, 512, JSON_THROW_ON_ERROR);
+    $form = json_decode(IPS_GetConfigurationForm($instance), true, 512, JSON_THROW_ON_ERROR);
+    $footer = end($form['actions']);
+    [$author, $button] = $footer['items'];
+    if ($author['caption'] !== 'Autor: Matthias Vogel' || $button['type'] !== 'Button'
+        || !$button['link'] || !str_contains($button['caption'], '📖')
+        || $button['onClick'] !== 'echo "https://github.com/MCVnet/Symcon_Unifi-Tool-Suite/blob/main/README.md";') {
+        throw new Exception('Fehler in der Fußzeile von '.$meta['name']);
+    }
     if ($meta['name'] === 'UTS Presence') {
         if (count(IPS_GetChildrenIDs($instance)) !== 1) {
             throw new Exception('Zusätzliche Variablen in der einfachen Ansicht');
