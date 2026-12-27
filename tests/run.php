@@ -1,0 +1,169 @@
+<?php
+
+// Execute directly with PHP. All data is synthetic, all network calls are intercepted.
+function check($ok, string $what): void
+{
+    global $count;
+    if (!$ok) {
+        throw new Exception($what);
+    }
+    ++$count;
+}
+$count = 0;
+const KL_WARNING = 1;
+function IPS_SemaphoreEnter($key, $ms)
+{
+    return true;
+}
+function IPS_SemaphoreLeave($key)
+{
+}
+function IPS_GetChildrenIDs($id)
+{
+    return [];
+}
+class IPSModule
+{
+    public $InstanceID = 12345;
+    public $props = [];
+    public $values = [];
+    public $buffers = [];
+    public $responses = [];
+    public $requests = [];
+    public $logs = [];
+    public function Create()
+    {
+    }
+    public function ApplyChanges()
+    {
+    }
+    public function __call($method, $args)
+    {
+        $id = $args[0] ?? '';
+        if (str_starts_with($method, 'RegisterProperty')) {
+            $this->props[$id] = $args[1];
+        } elseif (str_starts_with($method, 'ReadProperty')) {
+            return $this->props[$id];
+        } elseif ($method === 'SendDataToParent') {
+            $r = json_decode($id, true);
+            $this->requests[] = $r;
+            return json_encode($this->responses[$r['op']] ?? ['data' => []]);
+        } elseif ($method === 'GetBuffer') {
+            return $this->buffers[$id] ?? '';
+        } elseif ($method === 'SetBuffer') {
+            $this->buffers[$id] = $args[1];
+        } elseif ($method === 'GetValue') {
+            return $this->values[$id] ?? false;
+        } elseif ($method === 'SetValue') {
+            $this->values[$id] = $args[1];
+        } elseif ($method === 'LogMessage') {
+            $this->logs[] = $id;
+        } elseif (!in_array($method, ['EnableAction', 'RegisterTimer', 'ConnectParent', 'SetStatus', 'MaintainVariable', 'RegisterVariableBoolean', 'SetTimerInterval', 'SendDebug', 'ReloadForm'], true)) {
+            throw new Exception($method);
+        }
+    }
+}
+$mac = '02:00:00:00:00:01';
+$id = 'M020000000001_';
+$ids = [json_decode(file_get_contents(__DIR__.'/../library.json'), true)['id']];
+foreach (glob(__DIR__.'/../*/module.json') as $file) {
+    $meta = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+    $ids[] = $meta['id'];
+    require dirname($file).'/module.php';
+    $class = str_replace(' ', '', $meta['name']);
+    $m = new $class();
+    $m->Create();
+    $form = json_decode($m->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR);
+    check(!array_diff(array_keys($m->props), array_column($form['elements'], 'name')), $class.' form');
+    $m->props['Targets'] = json_encode([['Mac' => $mac, 'Port' => 3]]);
+    $m->ApplyChanges();
+    $modules[$class] = $m;
+}
+check(count(array_unique($ids)) === 9, 'GUID');
+$p = $modules['UTSPresence'];
+$p->responses['clients'] = ['data' => [['mac' => $mac]]];
+check($p->Refresh() && $p->values[$id.'Present'], 'present');
+$p->responses['clients'] = ['error' => 'offline'];
+check(!$p->Refresh() && $p->values[$id.'Present'], 'offline controller');
+$p->responses['clients'] = ['data' => []];
+check($p->Refresh() && $p->values[$id.'Present'], 'delay');
+$p->buffers['Missing'] = json_encode([$id => time() - 100]);
+check($p->Refresh() && !$p->values[$id.'Present'] && $p->values['Changed'], 'absent');
+foreach (['UTSClient', 'UTSClients'] as $name) {
+    $m = $modules[$name];
+    $m->responses['clients'] = ['data' => [['mac' => $mac, 'is_wired' => false, 'signal' => -62, 'tx_bytes' => 5000000000]]];
+    check($m->Refresh() && $m->values[$id.'signal'] === -62 && $m->values[$id.'tx_bytes'] === 5000000000.0, 'wifi');
+    $m->responses['clients'] = ['data' => [['mac' => $mac, 'is_wired' => true, 'sw_port' => 9]]];
+    check($m->Refresh() && $m->values[$id.'sw_port'] === 9, 'lan');
+}
+$m = $modules['UTSDevice'];
+$m->responses['devices'] = ['data' => [['mac' => $mac, 'state' => 1, 'system-stats' => ['cpu' => '23.4'], 'wan1' => ['rx_packets' => 123]]]];
+check($m->Refresh() && $m->values[$id.'cpu'] === 23.4 && $m->values[$id.'wan1_rx_packets'] === 123, 'hardware');
+$m = $modules['UTSInternet'];
+$m->responses['health'] = ['data' => [['subsystem' => 'wan', 'uptime_stats' => ['WAN2' => ['availability' => 98.5]]]]];
+check($m->Refresh() && $m->values['WAN2_availability'] === 98.5, 'WAN2');
+$m = $modules['UTSAccess'];
+$m->responses['users'] = ['data' => [['mac' => $mac, 'blocked' => true]]];
+check($m->Refresh() && !$m->values[$id.'Allowed'] && $m->values[$id.'Known'], 'blocked');
+check($m->Unblock($mac) && !$m->values[$id.'Known'], 'pending feedback');
+$m = $modules['UTSPoE'];
+check($m->RequestAction('M020000000001P3_Cycle', true) && $m->requests[0]['port'] === 3, 'cycle');
+try {
+    $m->Cycle($mac, 4);
+    throw new Exception('unconfigured port');
+} catch (RuntimeException $e) {
+}
+
+class FakeController extends UTSController
+{
+    public $sequence = [];
+    public $calls = [];
+    protected function http(string $path, string $method, array $body, array &$session): array
+    {
+        $this->calls[] = [$path, $method, $body];
+        $session['cookies'] = ['synthetic'];
+        return array_shift($this->sequence);
+    }
+}
+$f = new FakeController();
+$f->Create();
+$f->props['Host'] = 'controller.invalid';
+$f->props['User'] = 'example';
+$f->props['Password'] = 'synthetic-only';
+$f->ApplyChanges();
+$ok = [200, ['meta' => ['rc' => 'ok'], 'data' => []]];
+$send = fn ($op, $args = []) => json_decode($f->ForwardData(json_encode(['DataID' => UTSBus::REQUEST, 'op' => $op] + $args)), true);
+check(isset($send('cycle', ['mac' => $mac, 'port' => 3])['error']) && !$f->calls, 'write guard');
+$f->sequence = [$ok, [401, null], $ok, $ok];
+check(isset($send('clients')['data']) && count($f->calls) === 4 && $f->calls[3][0] === '/proxy/network/api/s/default/stat/sta', 'login retry');
+$f->props['Write'] = true;
+$f->sequence = [$ok, $ok, $ok];
+foreach ([true, false] as $allow) {
+    $send('access', compact('mac', 'allow'));
+    check(end($f->calls)[2]['cmd'] === ($allow ? 'unblock-sta' : 'block-sta'), 'access command');
+}
+$send('cycle', ['mac' => $mac, 'port' => 3]);
+check(end($f->calls)[2] === ['cmd' => 'power-cycle', 'mac' => $mac, 'port_idx' => 3], 'port command');
+$f->props['Forwarding'] = true;
+$f->sequence = [[200, ['meta' => ['rc' => 'ok'], 'data' => [['_id' => 'abc']]]], $ok];
+$send('rule', ['id' => 'abc', 'enabled' => false]);
+check(end($f->calls) === ['/proxy/network/api/s/default/rest/portforward/abc', 'PUT', ['enabled' => false]], 'rule');
+$f->props['Legacy'] = true;
+$f->ApplyChanges();
+$f->sequence = [$ok, [403, null]];
+check(isset($send('devices')['error']) && end($f->calls)[0] === '/api/s/default/stat/device', 'legacy / forbidden');
+check(!str_contains(json_encode($f->logs), 'synthetic'), 'sensitive logging');
+$f->sequence = [[404, null], [200, ['meta' => ['rc' => 'ok'], 'data' => [
+    ['name' => 'other', 'health' => [['subsystem' => 'wrong']]],
+    ['name' => 'default', 'health' => [['subsystem' => 'wan']]]
+]]]];
+check($send('health')['data'] === [['subsystem' => 'wan']], 'selected site fallback');
+$m->props['Targets'] = json_encode([['Mac' => $mac, 'Port' => 3, 'Range' => true]]);
+check($m->Cycle($mac, 1) && $m->Cycle($mac, 3), 'port range');
+$m = $modules['UTSClients'];
+$m->props['Targets'] = json_encode([['Mac' => $mac], ['Mac' => '02:00:00:00:00:02']]);
+check($m->Refresh() && $m->values[$id.'Online'] && !$m->values['M020000000002_Online'], 'multi-client');
+$m->Discover();
+$form = json_decode($m->GetConfigurationForm(),true);
+check($form['elements'][2]['columns'][1]['edit']['options'][0]['value'] === $mac,'selection');
+echo "$count Prüfungen erfolgreich\n";

@@ -1,0 +1,14 @@
+.DS_Store
+.idea/
+.vscode/
+.env*
+*.local.*
+*.log
+*.pem
+*.key
+*.crt
+*.cookie
+*.har
+vendor/
+.phpunit*
+tests/private/

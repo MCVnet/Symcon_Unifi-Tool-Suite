@@ -1,0 +1,18 @@
+{
+    "id": "{E5DB2AF5-F498-4B64-A99C-7E0BCEC0B6E1}",
+    "name": "UTS PoE",
+    "type": 3,
+    "vendor": "MCVnet",
+    "aliases": [
+        "UniFi Tool Suite – PoE"
+    ],
+    "url": "https://github.com/MCVnet/UniFi-Tool-Suite",
+    "parentRequirements": [
+        "{86825A76-2E0D-449F-AD5B-86F2ABA23852}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{70FD342D-EE0F-47F1-A781-44E1427FDBC4}"
+    ],
+    "prefix": "UTSW"
+}

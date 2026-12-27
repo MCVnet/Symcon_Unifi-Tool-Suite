@@ -1,0 +1,53 @@
+"""Optional transport test. Requires Python 3, OpenSSL and a PHP CLI with cURL."""
+import http.server, json, os, pathlib, ssl, subprocess, tempfile, threading
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self, login=False):
+        self.send_response(200)
+        if login:
+            self.send_header('Set-Cookie','TOKEN=example; Secure; HttpOnly; Path=/')
+            self.send_header('X-CSRF-Token','sample-token')
+        payload = json.dumps({'meta':{'rc':'ok'},'data':[]}).encode()
+        self.send_header('Content-Length',str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        if self.path == '/api/auth/login':
+            assert body['username'] == 'example'
+            self.reply(True)
+        else:
+            assert self.path == '/proxy/network/api/s/default/cmd/devmgr'
+            assert self.headers.get('Cookie') == 'TOKEN=example'
+            assert self.headers.get('X-CSRF-Token') == 'sample-token'
+            assert body['cmd'] == 'power-cycle'
+            self.reply()
+
+with tempfile.TemporaryDirectory() as d:
+    os.chdir(pathlib.Path(__file__).resolve().parents[1])
+    cert, key = d+'/cert.pem', d+'/key.pem'
+    config = pathlib.Path(d+'/openssl.cnf')
+    config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=ext\n[dn]\n[ext]\nsubjectAltName=IP:127.0.0.1\nbasicConstraints=CA:TRUE\n')
+    subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-config',str(config),'-keyout',key,'-out',cert],check=True,stderr=subprocess.DEVNULL)
+    server = http.server.HTTPServer(('127.0.0.1',0),Handler)
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(cert,key)
+    server.socket = tls.wrap_socket(server.socket,server_side=True)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    php = """
+    require 'tests/run.php';
+    $c = new UTSController();
+    $c->Create();
+    $c->props = array_merge($f->props,['Host'=>'127.0.0.1','Legacy'=>false,'Port'=>(int)$argv[1]]);
+    $c->ApplyChanges();
+    $reply = json_decode($c->ForwardData(json_encode(['DataID'=>UTSBus::REQUEST,'op'=>'cycle','mac'=>$mac,'port'=>3])),true);
+    check(isset($reply['data']) === ($argv[2] === 'trusted'),json_encode($reply));
+    """
+    for state in ['untrusted','trusted']:
+        subprocess.run(['php','-d','curl.cainfo='+(cert if state=='trusted' else d+'/missing.pem'),'-r',php,str(server.server_port),state],check=True)
+    server.shutdown()
+    print('HTTPS OK')

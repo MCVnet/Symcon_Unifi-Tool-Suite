@@ -1,0 +1,143 @@
+<?php
+
+require_once __DIR__ . '/Bus.php';
+require_once __DIR__ . '/Fields.php';
+require_once __DIR__ . '/Settings.php';
+
+trait UTSMonitor
+{
+    use UTSFields;
+    use UTSSettings;
+
+    private function query(string $op, array $parameters = []): array
+    {
+        $response = $this->SendDataToParent(json_encode(['DataID' => UTSBus::REQUEST, 'op' => $op] + $parameters));
+        $reply = json_decode((string)$response, true);
+        if (!is_array($reply['data'] ?? null)) {
+            throw new RuntimeException($reply['error'] ?? 'Keine Antwort vom Controller');
+        }
+        return $reply['data'];
+    }
+
+    private function put(string $id, string $name, $value, string $profile = ''): void
+    {
+        $type = ['boolean' => 0, 'integer' => 1, 'double' => 2, 'string' => 3][gettype($value)];
+        $this->MaintainVariable($id, $name, $type, $profile, 0, true);
+        $this->SetValue($id, $value);
+    }
+
+    public function Refresh(): bool
+    {
+        $key = 'UTS.Poll.'.$this->InstanceID;
+        if (!IPS_SemaphoreEnter($key, 1)) {
+            return false;
+        }
+        try {
+            if (self::KIND === 'Internet') {
+                $this->internet();
+            } else {
+                $this->pollTargets();
+            }
+            $this->put('Updated', 'Letzte erfolgreiche Abfrage', time(), '~UnixTimestamp');
+            $this->SetStatus(102);
+            $this->SendDebug('UniFi', 'Aktualisiert', 0);
+            return true;
+        } catch (Throwable $e) {
+            $this->SetStatus(201);
+            $this->LogMessage($e instanceof RuntimeException ? $e->getMessage() : 'Datenverarbeitung fehlgeschlagen', KL_WARNING);
+            return false;
+        } finally {
+            IPS_SemaphoreLeave($key);
+        }
+    }
+
+    private function pollTargets(): void
+    {
+        $targets = $this->targets();
+        $op = match (self::KIND) {
+            'Device','PoE' => 'devices', 'Access' => 'users', default => 'clients'
+        };
+        $index = [];
+        foreach ($this->query($op) as $row) {
+            if (empty($row['mac'])) {
+                throw new RuntimeException('Gerätedatensatz ohne MAC-Adresse');
+            }
+            $index[strtolower($row['mac'])] = $row;
+        }
+        $pending = json_decode($this->GetBuffer('Missing'), true) ?: [];
+        $changed = false;
+        foreach ($targets as $id => [$mac,$title,$port]) {
+            $row = $index[$mac] ?? null;
+            if (self::KIND === 'Presence') {
+                $present = $row !== null;
+                $old = $this->GetValue($id.'Present');
+                if ($present) {
+                    unset($pending[$id]);
+                } elseif ($old) {
+                    $pending[$id] ??= time();
+                    $present = time() - $pending[$id] < $this->ReadPropertyInteger('Delay');
+                }
+                $changed = $changed || $old !== $present;
+                $this->SetValue($id.'Present', $present);
+            } elseif (self::KIND === 'Access') {
+                $known = isset($row['blocked']) && is_bool($row['blocked']);
+                $this->put($id.'Known', $title.'Sperrstatus bekannt', $known);
+                if ($known) {
+                    $this->SetValue($id.'Allowed', !$row['blocked']);
+                }
+            } elseif (self::KIND === 'PoE') {
+                foreach ($row['port_table'] ?? [] as $p) {
+                    if (($p['port_idx'] ?? null) === $port) {
+                        $this->fields($id, $title, $p, 'poe_enable:b:PoE aktiv|poe_mode:s:PoE-Modus|poe_power:f:Leistung (W)|up:b:Link aktiv');
+                    }
+                }
+            } else {
+                $online = self::KIND === 'Device' ? (int)($row['state'] ?? 0) === 1 : $row !== null;
+                $this->put($id.'Online', $title.'Online', $online, '~Presence');
+                if ($row) {
+                    $this->details($id, $title, $row);
+                }
+            }
+        }
+        if (self::KIND === 'Presence') {
+            $this->SetBuffer('Missing', json_encode($pending));
+            if ($this->option('Notify')) {
+                $this->SetValue('Changed', $changed);
+            }
+        }
+    }
+
+    private function control(string $mac, int $port, bool $value): bool
+    {
+        foreach ($this->targets() as $id => [$target,$title,$number]) {
+            if ($target !== strtolower($mac) || $port !== $number) {
+                continue;
+            }
+            if (self::KIND === 'Access') {
+                $this->query('access', ['mac' => $target, 'allow' => $value]);
+                $this->SetValue($id.'Allowed', $value);
+                $this->put($id.'Known', $title.'Sperrstatus bekannt', false);
+                return true;
+            }
+            if (self::KIND === 'PoE' && $value) {
+                $this->query('cycle', ['mac' => $target, 'port' => $port]);
+                $this->SetValue($id.'Cycle', false);
+                return true;
+            }
+        }
+        throw new RuntimeException('Ziel oder Aktion nicht konfiguriert');
+    }
+
+    public function RequestAction($Ident, $Value)
+    {
+        foreach ($this->targets() as $id => [$mac,,$port]) {
+            if (self::KIND === 'Access' && $Ident === $id.'Allowed') {
+                return $this->control($mac, 0, (bool)$Value);
+            }
+            if (self::KIND === 'PoE' && $Ident === $id.'Cycle') {
+                return $Value ? $this->control($mac, $port, true) : false;
+            }
+        }
+        throw new RuntimeException('Unbekannte Aktion');
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "id": "{25C7E6D4-F700-47A9-98D2-618E2BB1824A}",
+    "name": "UTS Access",
+    "type": 3,
+    "vendor": "MCVnet",
+    "aliases": [
+        "UniFi Tool Suite – Netzwerkzugang"
+    ],
+    "url": "https://github.com/MCVnet/UniFi-Tool-Suite",
+    "parentRequirements": [
+        "{86825A76-2E0D-449F-AD5B-86F2ABA23852}"
+    ],
+    "childRequirements": [],
+    "implemented": [
+        "{70FD342D-EE0F-47F1-A781-44E1427FDBC4}"
+    ],
+    "prefix": "UTSA"
+}
