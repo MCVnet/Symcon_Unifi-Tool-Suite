@@ -25,6 +25,7 @@ class UTSController extends IPSModule
         parent::ApplyChanges();
         $this->SetBuffer('Session', '');
         $this->SetBuffer('Sites', '');
+        $this->SetBuffer('Candidate', '');
         $this->SetStatus($this->configured() ? 102 : 200);
     }
 
@@ -49,11 +50,33 @@ class UTSController extends IPSModule
                 }
             }
         }
+        $candidate = json_decode($this->GetBuffer('Candidate'), true);
+        if ($candidate) {
+            $form['actions'][] = ['type' => 'Label', 'caption' => 'SHA-256 des Zertifikats – unabhängig vergleichen'];
+            foreach (explode("\n", $candidate['display']) as $line) {
+                $form['actions'][] = ['type' => 'Label', 'caption' => $line];
+            }
+            $form['actions'][] = [
+                'type' => 'Button', 'caption' => 'Fingerabdruck geprüft – Pin ins Formular übernehmen',
+                'onClick' => 'echo UTSC_FillPin($id, "'.$candidate['fingerprint'].'");'
+            ];
+        }
         return json_encode($form);
+    }
+
+    public function FillPin(string $fingerprint): string
+    {
+        $candidate = json_decode($this->GetBuffer('Candidate'), true);
+        if (!$candidate || $candidate['fingerprint'] !== $fingerprint) {
+            return 'Zertifikat erneut abrufen und prüfen.';
+        }
+        $this->UpdateFormField('KeyPin', 'value', $candidate['pin']);
+        return 'Schlüssel-Pin im Formular prüfen und Änderungen speichern.';
     }
 
     public function Certificate(): string
     {
+        $this->SetBuffer('Candidate', '');
         if (!$this->configured()) {
             return 'Bitte Controller-Einstellungen zuerst speichern.';
         }
@@ -76,9 +99,14 @@ class UTSController extends IPSModule
                 return 'Zertifikat konnte nicht gelesen werden.';
             }
             $pin = 'sha256//'.base64_encode(hash('sha256', $der, true));
-            return "SHA-256 des Zertifikats mit einer vertrauenswürdigen Kopie vergleichen:\n"
-                .strtoupper(implode(':', str_split($fingerprint, 2)))
-                ."\nNur bei Übereinstimmung diesen Schlüssel-Pin übernehmen:\n".$pin;
+            $display = implode("\n", array_map(static function ($part) {
+                return strtoupper(implode(':', str_split($part, 2)));
+            }, str_split($fingerprint, 16)));
+            $this->SetBuffer('Candidate', json_encode(compact('pin', 'fingerprint', 'display')));
+            $this->ReloadForm();
+            return "SHA-256 des Zertifikats:\n".$display
+                ."\nNur bei unabhängig bestätigtem Fingerabdruck den Pin im Formular übernehmen.\n"
+                .implode("\n", str_split($pin, 20));
         } catch (Throwable $e) {
             return 'Zertifikatsabruf nicht verfügbar. OpenSSL auf dem Symcon-Host prüfen.';
         }

@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1 – Build 3
+
+Fingerabdruck in vier kurzen Zeilen und geprüften Schlüssel-Pin per Schaltfläche ins Formular übernehmen.
+
 ## 0.1 – Build 2
 
 Zertifikatsanzeige ohne Anmeldung und optionaler Schlüssel-Pin für lokale Controller. HTTPS-Test mit passendem und falschem Schlüssel.

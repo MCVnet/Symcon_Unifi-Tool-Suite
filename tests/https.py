@@ -46,8 +46,14 @@ with tempfile.TemporaryDirectory() as d:
     $c->ApplyChanges();
     $info = $c->Certificate();
     check(str_contains($info,'sha256//'),$info);
+    $candidate = json_decode($c->buffers['Candidate'], true);
+    check(substr_count($candidate['display'],chr(10)) === 3,'fingerprint rows');
+    $c->FillPin('stale');
+    check(!isset($c->buffers['FormValue']),'stale selection');
+    $c->FillPin($candidate['fingerprint']);
+    check($c->props['KeyPin'] === '', 'no automatic trust');
     $c->props['KeyPin'] = match($argv[2]) {
-        'pinned'=>substr($info,-52), 'wrong'=>'sha256//'.base64_encode(str_repeat('x',32)), default=>''
+        'pinned'=>$c->buffers['FormValue'], 'wrong'=>'sha256//'.base64_encode(str_repeat('x',32)), default=>''
     };
     $reply = json_decode($c->ForwardData(json_encode(['DataID'=>UTSBus::REQUEST,'op'=>'cycle','mac'=>$mac,'port'=>3])),true);
     check(isset($reply['data']) === in_array($argv[2],['trusted','pinned']),json_encode($reply));

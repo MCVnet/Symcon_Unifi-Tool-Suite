@@ -2,7 +2,7 @@
 
 **Autor:** Matthias Vogel
 
-**0.1 · Build 2 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**0.1 · Build 3 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
@@ -65,7 +65,7 @@ Wenn möglich einen passenden DNS-Namen und eine vertrauenswürdige Zertifikatsk
 
 1. Adresse und Port speichern. Im Controller **Zertifikat anzeigen (ohne Anmeldung)** wählen. Dabei wird nur die TLS-Verbindung aufgebaut.
 2. Den SHA-256-Zertifikatsfingerabdruck mit einer unabhängig verifizierten Kopie vergleichen, etwa aus der bereits vertrauenswürdig eingerichteten Controller-Verwaltung. Bei Unsicherheit abbrechen.
-3. Nur bei Übereinstimmung den vollständigen Wert ab `sha256//` in **Optionaler Schlüssel-Pin** kopieren, speichern und **Standorte abrufen und Verbindung prüfen** wählen.
+3. Nur bei Übereinstimmung **Fingerabdruck geprüft – Pin ins Formular übernehmen** anklicken, das ausgefüllte Feld **Optionaler Schlüssel-Pin** kontrollieren, speichern und **Standorte abrufen und Verbindung prüfen** wählen.
 
 Der [cURL-Schlüsselabgleich](https://curl.se/libcurl/c/CURLOPT_PINNEDPUBLICKEY.html) ersetzt bei gesetztem Pin die Prüfung von Zertifikatskette, Gültigkeitszeitraum und Hostnamen. Ein anderer Schlüssel wird abgewiesen. Bei Schlüsselwechsel erneut unabhängig prüfen. Ein leeres Feld stellt die normale TLS-Prüfung wieder her.
 

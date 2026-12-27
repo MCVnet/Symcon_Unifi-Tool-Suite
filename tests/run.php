@@ -50,6 +50,8 @@ class IPSModule
             return json_encode($this->responses[$r['op']] ?? ['data' => []]);
         } elseif ($method === 'GetBuffer') {
             return $this->buffers[$id] ?? '';
+        } elseif ($method === 'UpdateFormField') {
+            $this->buffers['FormValue'] = $args[2];
         } elseif ($method === 'SetBuffer') {
             $this->buffers[$id] = $args[1];
         } elseif ($method === 'GetValue') {
