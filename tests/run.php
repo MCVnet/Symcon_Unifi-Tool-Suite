@@ -60,7 +60,7 @@ class IPSModule
             $this->values[$id] = $args[1];
         } elseif ($method === 'LogMessage') {
             $this->logs[] = $id;
-        } elseif (!in_array($method, ['EnableAction', 'RegisterTimer', 'ConnectParent', 'SetStatus', 'MaintainVariable', 'RegisterVariableBoolean', 'SetTimerInterval', 'SendDebug', 'ReloadForm'], true)) {
+        } elseif (!in_array($method, ['EnableAction', 'RegisterTimer', 'ConnectParent', 'SetStatus', 'MaintainVariable', 'RegisterVariableBoolean', 'RegisterVariableInteger', 'SetTimerInterval', 'SendDebug', 'ReloadForm'], true)) {
             throw new Exception($method);
         }
     }
@@ -91,6 +91,20 @@ $p->responses['clients'] = ['data' => []];
 check($p->Refresh() && $p->values[$id.'Present'], 'delay');
 $p->buffers['Missing'] = json_encode([$id => time() - 100]);
 check($p->Refresh() && !$p->values[$id.'Present'] && $p->values['Changed'], 'absent');
+$p->responses['clients'] = ['data'=>[['mac'=>$mac,'last_seen'=>time()*1000]]];
+check($p->Refresh() && $p->values['ChangeCount'] === 3 && $p->values['Changed'], 'consecutive transitions');
+$p->props['MaxAge'] = 120;
+$p->responses['clients']['data'][0]['last_seen'] = time()-200;
+check($p->Refresh() && str_contains($p->values[$id.'Reason'], 'Wartezeit'), 'stale client pending');
+$pending = $p->buffers['Missing'];
+$p->ApplyChanges();
+check($p->buffers['Missing'] === $pending, 'preserve delay');
+$p->props['Delay'] = 0;
+check($p->Refresh() && !$p->values[$id.'Present'], 'stale client absent');
+$p->responses['clients']['data'][0]['last_seen'] = time()*1000;
+check($p->Refresh() && $p->values[$id.'Present'], 'fresh client');
+$p->responses['clients']['data'][0]['is_online'] = false;
+check($p->Refresh() && !$p->values[$id.'Present'], 'explicit offline');
 foreach (['UTSClient', 'UTSClients'] as $name) {
     $m = $modules[$name];
     $m->responses['clients'] = ['data' => [['mac' => $mac, 'is_wired' => false, 'signal' => -62, 'tx_bytes' => 5000000000]]];

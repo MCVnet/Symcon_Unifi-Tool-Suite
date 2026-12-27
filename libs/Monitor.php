@@ -62,22 +62,47 @@ trait UTSMonitor
             if (empty($row['mac'])) {
                 throw new RuntimeException('Gerätedatensatz ohne MAC-Adresse');
             }
-            $index[strtolower($row['mac'])] = $row;
+            $mac = strtolower(str_replace('-', ':', trim($row['mac'])));
+            if (!preg_match('/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/D', $mac)) {
+                throw new RuntimeException('Ungültige MAC-Adresse in der Controller-Antwort');
+            }
+            $index[$mac] = $row;
         }
         $pending = json_decode($this->GetBuffer('Missing'), true) ?: [];
-        $changed = false;
+        $changes = 0;
+        $now = time();
         foreach ($targets as $id => [$mac,$title,$port]) {
             $row = $index[$mac] ?? null;
             if (self::KIND === 'Presence') {
-                $present = $row !== null;
+                $seen = (int)($row['last_seen'] ?? 0);
+                if ($seen > 100000000000) {
+                    $seen = intdiv($seen, 1000);
+                }
+                $limit = $this->ReadPropertyInteger('MaxAge');
+                $stale = $limit > 0 && $seen > 0 && $now - $seen > $limit;
+                $present = $row !== null && !in_array($row['is_online'] ?? true, [false, 0, '0', 'false'], true) && !$stale;
+                $reason = $present ? 'Verbunden' : ($stale ? 'Letzter Kontakt veraltet' : 'Nicht verbunden');
+                if ($seen > 0) {
+                    $this->put($id.'LastSeen', $title.'Letzter Controller-Kontakt', $seen, '~UnixTimestamp');
+                }
                 $old = $this->GetValue($id.'Present');
                 if ($present) {
                     unset($pending[$id]);
                 } elseif ($old) {
-                    $pending[$id] ??= time();
-                    $present = time() - $pending[$id] < $this->ReadPropertyInteger('Delay');
+                    $pending[$id] ??= $now;
+                    $remaining = $this->ReadPropertyInteger('Delay') - ($now - $pending[$id]);
+                    $present = $remaining > 0;
+                    if ($present) {
+                        $reason .= ' · Wartezeit noch '.$remaining.' s';
+                    } else {
+                        unset($pending[$id]);
+                    }
                 }
-                $changed = $changed || $old !== $present;
+                $this->put($id.'Reason', $title.'Erkennung', $reason);
+                if ($old !== $present) {
+                    ++$changes;
+                    $this->put($id.'LastChange', $title.'Letzter Wechsel', $now, '~UnixTimestamp');
+                }
                 $this->SetValue($id.'Present', $present);
             } elseif (self::KIND === 'Access') {
                 $known = isset($row['blocked']) && is_bool($row['blocked']);
@@ -101,8 +126,11 @@ trait UTSMonitor
         }
         if (self::KIND === 'Presence') {
             $this->SetBuffer('Missing', json_encode($pending));
+            if ($changes > 0) {
+                $this->SetValue('ChangeCount', $this->GetValue('ChangeCount') + $changes);
+            }
             if ($this->option('Notify')) {
-                $this->SetValue('Changed', $changed);
+                $this->SetValue('Changed', $changes > 0);
             }
         }
     }

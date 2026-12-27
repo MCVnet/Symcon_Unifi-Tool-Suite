@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1 – Build 4
+
+Automatischer Zertifikatsabruf bei cURL 60 mit expliziter Bestätigung. Schnellere Anwesenheitsabfrage, Wechselzähler, Statusgrund und optionale Altersprüfung. Laufende Abwesenheitsfristen bleiben bei erneutem Anwenden erhalten.
+
 ## 0.1 – Build 3
 
 Fingerabdruck in vier kurzen Zeilen und geprüften Schlüssel-Pin per Schaltfläche ins Formular übernehmen.

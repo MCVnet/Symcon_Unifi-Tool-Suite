@@ -57,11 +57,19 @@ class UTSController extends IPSModule
                 $form['actions'][] = ['type' => 'Label', 'caption' => $line];
             }
             $form['actions'][] = [
-                'type' => 'Button', 'caption' => 'Fingerabdruck geprüft – Pin ins Formular übernehmen',
-                'onClick' => 'echo UTSC_FillPin($id, "'.$candidate['fingerprint'].'");'
+                'type' => 'Button', 'caption' => 'Fingerabdruck geprüft – speichern und verbinden',
+                'onClick' => '$pin = UTSC_CheckedPin($id, "'.$candidate['fingerprint'].'"); '
+                    .'if ($pin !== "") { IPS_SetProperty($id, "KeyPin", $pin); IPS_ApplyChanges($id); echo UTSC_Sites($id); } '
+                    .'else { echo "Zertifikat erneut prüfen."; }'
             ];
         }
         return json_encode($form);
+    }
+
+    public function CheckedPin(string $fingerprint): string
+    {
+        $candidate = json_decode($this->GetBuffer('Candidate'), true);
+        return $candidate && $candidate['fingerprint'] === $fingerprint ? $candidate['pin'] : '';
     }
 
     public function FillPin(string $fingerprint): string
@@ -116,6 +124,11 @@ class UTSController extends IPSModule
     {
         $reply = json_decode($this->ForwardData(json_encode(['DataID' => UTSBus::REQUEST, 'op' => 'sites'])), true);
         if (isset($reply['error'])) {
+            if (str_starts_with($reply['error'], 'cURL 60') && $this->ReadPropertyString('KeyPin') === '') {
+                $info = $this->Certificate();
+                return $this->GetBuffer('Candidate') !== ''
+                    ? 'Bitte den Fingerabdruck im Formular unabhängig prüfen und bestätigen.' : $info;
+            }
             return $reply['error'];
         }
         $names = array_column($reply['data'], 'name');

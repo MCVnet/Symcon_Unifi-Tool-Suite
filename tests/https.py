@@ -44,22 +44,26 @@ with tempfile.TemporaryDirectory() as d:
     $c->Create();
     $c->props = array_merge($f->props,['Host'=>'127.0.0.1','Legacy'=>false,'Port'=>(int)$argv[1]]);
     $c->ApplyChanges();
+    if ($argv[2] === 'untrusted') {
+        $message = $c->Sites();
+        check(str_contains($message,'Fingerabdruck') && !empty($c->buffers['Candidate']),$message);
+    }
     $info = $c->Certificate();
     check(str_contains($info,'sha256//'),$info);
     $candidate = json_decode($c->buffers['Candidate'], true);
     check(substr_count($candidate['display'],chr(10)) === 3,'fingerprint rows');
-    $c->FillPin('stale');
+    check($c->CheckedPin('stale') === '', 'stale pin');
     check(!isset($c->buffers['FormValue']),'stale selection');
     $c->FillPin($candidate['fingerprint']);
     check($c->props['KeyPin'] === '', 'no automatic trust');
     $c->props['KeyPin'] = match($argv[2]) {
-        'pinned'=>$c->buffers['FormValue'], 'wrong'=>'sha256//'.base64_encode(str_repeat('x',32)), default=>''
+        'pinned'=>$c->CheckedPin($candidate['fingerprint']), 'wrong'=>'sha256//'.base64_encode(str_repeat('x',32)), default=>''
     };
     $reply = json_decode($c->ForwardData(json_encode(['DataID'=>UTSBus::REQUEST,'op'=>'cycle','mac'=>$mac,'port'=>3])),true);
     check(isset($reply['data']) === in_array($argv[2],['trusted','pinned']),json_encode($reply));
     if ($argv[2] === 'wrong') check(str_contains($reply['error'],'stimmt nicht'), 'pin mismatch');
     """
     for state in ['untrusted','trusted','pinned','wrong']:
-        subprocess.run(['php','-d','curl.cainfo='+(cert if state=='trusted' else d+'/missing.pem'),'-r',php,str(server.server_port),state],check=True)
+        subprocess.run(['php','-d','curl.cainfo='+(cert if state=='trusted' else ''),'-r',php,str(server.server_port),state],check=True)
     server.shutdown()
     print('HTTPS OK')

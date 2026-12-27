@@ -2,7 +2,7 @@
 
 **Autor:** Matthias Vogel
 
-**0.1 · Build 3 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**0.1 · Build 4 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
@@ -14,9 +14,9 @@
 
 2. Eine Instanz **UniFi Tool Suite – Controller** (UTS Controller) erstellen. Alternativ zuerst eine Funktionsinstanz anlegen und den automatisch verbundenen Splitter öffnen. Bei mehreren Controllern die Zuordnung der übergeordneten Instanz unbedingt prüfen.
 3. DNS-Namen oder IPv4-Adresse ohne Protokoll und Pfad eintragen. Das HTTPS-Zertifikat muss zum Namen passen und auf dem Symcon-Host vertrauenswürdig sein. Lokales Network-Konto mit Leserechten und Passwort hinterlegen. Für UniFi OS zunächst Port 443 verwenden. Für einen klassischen Network-Server „Klassischer Network Controller“ wählen und dessen HTTPS-Port eintragen, häufig 8443.
-4. Standortkürzel zunächst auf `default` belassen, speichern und **Standorte abrufen** drücken. Das passende Kürzel aus der Liste wählen und speichern. Für einen zweiten Standort einen weiteren Controller anlegen. Zeitlimit pro HTTP-Anfrage 2–20 Sekunden, Standard 8. Eine Anmeldung und mehrere Abfragen können zusammen länger dauern.
+4. Standortkürzel zunächst auf `default` belassen, speichern und **Verbinden und Standorte laden** drücken. Das passende Kürzel aus der Liste wählen und speichern. Für einen zweiten Standort einen weiteren Controller anlegen. Zeitlimit pro HTTP-Anfrage 2–20 Sekunden, Standard 8. Eine Anmeldung und mehrere Abfragen können zusammen länger dauern.
 5. Die gewünschte Funktionsinstanz hinzufügen. Einstellungen speichern, **Geräte laden** drücken und in der Liste eine Zeile mit Bezeichnung und MAC ergänzen. Alternativ **MAC manuell eingeben** wählen, etwa für einen gerade abwesenden Client. Schreibweise `02:00:00:00:00:01` (synthetisch). Vor einem Neuladen des Formulars Änderungen speichern.
-6. Speichern und **Jetzt aktualisieren** drücken. Die Variable „Letzte erfolgreiche Abfrage“ (`Updated`) prüfen. Standardintervall 60 Sekunden, 0 für manuell, sonst 10–86400 Sekunden. Bei mehreren Instanzen und großen Netzen längere Intervalle wählen. Jede Instanz fragt separat ab, die Sitzung ist gemeinsam.
+6. Speichern und **Jetzt aktualisieren** drücken. Die Variable „Letzte erfolgreiche Abfrage“ (`Updated`) prüfen. Standardintervall 60 Sekunden (Anwesenheit 15 Sekunden), 0 für manuell, sonst 10–86400 Sekunden. Bei mehreren Instanzen und großen Netzen längere Intervalle wählen. Jede Instanz fragt separat ab, die Sitzung ist gemeinsam.
 
 Zielplattform ist IP-Symcon ab 7.2 mit PHP 8 und cURL. Die Mindestversion ist eine Entwicklungsentscheidung. Es gibt noch keine bestätigte Kombination aus Symcon-, Network- und Firmware-Version und keine Store-Freigabe.
 
@@ -25,7 +25,7 @@ Zielplattform ist IP-Symcon ab 7.2 mit PHP 8 und cURL. Die Mindestversion ist ei
 | Instanz | Präfix | Konfiguration und Ergebnis |
 |---|---|---|
 | UTS Controller | UTSC | Standort, Server, Konto, Zeitlimit und zwei unabhängige Schreibfreigaben. `UTSC_Sites` prüft den Standort. |
-| UTS Presence | UTSP | Liste von MAC-Adressen. Jeweils `Present` mit Profil ~Presence. Abwesenheit ab erster erfolgreicher Fehlbeobachtung verzögern, Standard 90 s, 0 für sofort. Optional ist `Changed` bei einer Änderung für einen Abfragezyklus wahr. |
+| UTS Presence | UTSP | Liste von MAC-Adressen. Jeweils `Present` mit Profil ~Presence. Abwesenheit ab erster erfolgreicher Fehlbeobachtung verzögern, Standard 30 s, 0 für sofort. Optional ist `Changed` bei einer Änderung für einen Abfragezyklus wahr. |
 | UTS Internet | UTSI | System, WAN 1, WAN 2 und Speedtest einzeln aktivieren. Optional nur ausgewählte Idents aktualisieren, z. B. `wan_ip,WAN2_availability,www_status`. Gruppenschalter bleiben wirksam. |
 | UTS Device | UTSD | Genau ein Infrastrukturgerät. Basis, CPU/Speicher, Lüfter/Temperatur, Leistung und WAN-Zähler nach Bedarf aktivieren. `Online` entspricht Gerätestatus 1. |
 | UTS Client | UTSE | Genau ein Endgerät. `Online` und die Gruppen Netzwerk, Verbindung und Datenverkehr. |
@@ -36,6 +36,15 @@ Zielplattform ist IP-Symcon ab 7.2 mit PHP 8 und cURL. Die Mindestversion ist ei
 Geräte-Idents beginnen mit M und der kleingeschriebenen MAC ohne Doppelpunkte, bei PoE zusätzlich P und Portnummer, dann Unterstrich. Beispiel `M020000000001_Online`. Ein gelöschter Geräteeintrag entfernt zugehörige Modulvariablen beim Speichern einer gültigen Liste. Vorher betroffene Ereignisse und Archivierung prüfen. Für eine Pause das Intervall auf 0 setzen.
 
 Messwerte entstehen erst bei verfügbaren Daten. Fehlende, abgewählte und veraltete Detailwerte behalten ihren letzten Stand. Bei Wechsel zwischen LAN und WLAN können deshalb alte Funkwerte sichtbar bleiben. Immer `Updated`, Instanzstatus und `Online` bzw. `Known` mit auswerten. Ein nicht erreichbarer Controller ist keine Abwesenheitsmeldung. Nach einem Neustart kann die Abwesenheitsfrist neu beginnen. Private wechselnde WLAN-Adressen und schlafende Geräte können die Erkennung verfälschen.
+
+## Anwesenheit prüfen
+
+Bei vorhandenen Instanzen bleiben gespeicherte Intervalle erhalten. **Schneller abfragen** speichert 15 Sekunden Intervall und 30 Sekunden Verzögerung. Ab dem Verschwinden aus der aktiven Clientliste dauert die Abmeldung damit normalerweise 30–45 Sekunden. UniFi kann getrennte Geräte noch länger führen. Die Rückkehr wird bei der nächsten erfolgreichen Erkennung gemeldet.
+
+- Für eigene Ereignisse die jeweilige Variable **Anwesend** bei Änderung auswerten. **Anwesenheit geändert** kann bei direkt aufeinanderfolgenden Wechseln wahr bleiben. **Anzahl der Anwesenheitswechsel** (ChangeCount) zählt jeden beobachteten Übergang einschließlich der ersten Erkennung eines anwesenden Geräts.
+- **Erkennung** zeigt den Grund und die Restwartezeit zum Abfragezeitpunkt. **Letzter Wechsel** und **Letzter Controller-Kontakt** erscheinen bei verfügbaren Daten.
+- Wenn ein getrennter Client weiter als verbunden gilt und der letzte Kontakt veraltet, kann **Veraltete Clients nach Sekunden ignorieren** z. B. auf 180 gesetzt werden. Erst prüfen, wie häufig der Controller last_seen bei verbundenen Geräten aktualisiert. Standard 0 deaktiviert die Altersprüfung. Fehlende Zeitstempel allein bewirken keine Abmeldung.
+- Bleibt **Letzte erfolgreiche Abfrage** stehen, Intervall, Controller und Instanzmeldungen prüfen. Bei Verbindungsfehlern bleiben die letzten Zustände erhalten.
 
 ## Steuerung und Skripte
 
@@ -63,9 +72,8 @@ Alle Funktionsinstanzen bieten `<Präfix>_Refresh(InstanzID)` mit booleschem Erg
 
 Wenn möglich einen passenden DNS-Namen und eine vertrauenswürdige Zertifikatskette verwenden. Alternativ lässt sich der öffentliche Schlüssel des Controllers fest hinterlegen.
 
-1. Adresse und Port speichern. Im Controller **Zertifikat anzeigen (ohne Anmeldung)** wählen. Dabei wird nur die TLS-Verbindung aufgebaut.
-2. Den SHA-256-Zertifikatsfingerabdruck mit einer unabhängig verifizierten Kopie vergleichen, etwa aus der bereits vertrauenswürdig eingerichteten Controller-Verwaltung. Bei Unsicherheit abbrechen.
-3. Nur bei Übereinstimmung **Fingerabdruck geprüft – Pin ins Formular übernehmen** anklicken, das ausgefüllte Feld **Optionaler Schlüssel-Pin** kontrollieren, speichern und **Standorte abrufen und Verbindung prüfen** wählen.
+1. Einstellungen speichern und **Verbinden und Standorte laden** wählen. Bei cURL 60 ohne hinterlegten Pin erscheint der Fingerabdruck automatisch.
+2. Fingerabdruck unabhängig mit einer vertrauenswürdigen Kopie vergleichen. Nur bei Übereinstimmung **Fingerabdruck geprüft – speichern und verbinden** wählen. Damit wird der Pin direkt gespeichert und die Verbindung erneut geprüft. Bei Unsicherheit abbrechen.
 
 Der [cURL-Schlüsselabgleich](https://curl.se/libcurl/c/CURLOPT_PINNEDPUBLICKEY.html) ersetzt bei gesetztem Pin die Prüfung von Zertifikatskette, Gültigkeitszeitraum und Hostnamen. Ein anderer Schlüssel wird abgewiesen. Bei Schlüsselwechsel erneut unabhängig prüfen. Ein leeres Feld stellt die normale TLS-Prüfung wieder her.
 

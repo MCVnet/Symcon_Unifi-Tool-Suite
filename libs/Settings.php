@@ -22,14 +22,15 @@ trait UTSSettings
     {
         parent::Create();
         $this->ConnectParent(UTSBus::CONTROLLER);
-        $this->RegisterPropertyInteger('Interval', 60);
+        $this->RegisterPropertyInteger('Interval', self::KIND === 'Presence' ? 15 : 60);
         if (self::KIND === 'Internet') {
             $this->RegisterPropertyString('InternetFields', '');
         } else {
             $this->RegisterPropertyString('Targets', '[]');
         }
         if (self::KIND === 'Presence') {
-            $this->RegisterPropertyInteger('Delay', 90);
+            $this->RegisterPropertyInteger('Delay', 30);
+            $this->RegisterPropertyInteger('MaxAge', 0);
         }
         foreach ($this->groups() as $key => $label) {
             $this->RegisterPropertyBoolean($key, true);
@@ -78,7 +79,10 @@ trait UTSSettings
             $this->SetStatus(200);
             return;
         }
-        $this->SetBuffer('Missing', '');
+        if (self::KIND === 'Presence') {
+            $pending = json_decode($this->GetBuffer('Missing'), true) ?: [];
+            $this->SetBuffer('Missing', json_encode(array_intersect_key($pending, $targets)));
+        }
         foreach (IPS_GetChildrenIDs($this->InstanceID) as $child) {
             $object = IPS_GetObject($child);
             $ident = $object['ObjectIdent'];
@@ -100,6 +104,7 @@ trait UTSSettings
             }
         }
         if (self::KIND === 'Presence') {
+            $this->RegisterVariableInteger('ChangeCount', 'Anzahl der Anwesenheitswechsel');
             $this->MaintainVariable('Changed', 'Anwesenheit geändert', 0, '~Switch', 0, $this->option('Notify'));
         }
         $seconds = $this->ReadPropertyInteger('Interval');
@@ -158,6 +163,9 @@ trait UTSSettings
             $actions[] = ['type' => 'Button', 'caption' => 'MAC manuell eingeben', 'onClick' => self::PREFIX.'_Manual($id);'];
         }
         if (self::KIND === 'Presence') {
+            $actions[] = ['type' => 'Button', 'caption' => 'Schneller abfragen (15 s, Abwesenheit nach 30 s) und speichern',
+                'onClick' => 'IPS_SetProperty($id, "Interval", 15); IPS_SetProperty($id, "Delay", 30); IPS_ApplyChanges($id); UTSP_Refresh($id);'];
+            $elements[] = ['type' => 'NumberSpinner', 'name' => 'MaxAge', 'caption' => 'Veraltete Clients nach Sekunden ignorieren (0 = aus)', 'minimum' => 0, 'maximum' => 86400];
             $elements[] = ['type' => 'NumberSpinner', 'name' => 'Delay', 'caption' => 'Abwesenheit verzögern (s)', 'minimum' => 0, 'maximum' => 86400];
         }
         foreach ($this->groups() as $key => $label) {

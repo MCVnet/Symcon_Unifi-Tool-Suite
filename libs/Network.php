@@ -38,7 +38,7 @@ trait UTSNetwork
             $fields = match ($op) {
                 'sites' => 'name desc',
                 'devices' => 'mac name model version ip state last_seen uptime num_sta satisfaction system-stats general_temperature fan_level total_used_power wan1 wan2 port_table',
-                'clients' => 'mac name hostname ip last_seen uptime satisfaction is_wired last_uplink_name sw_mac sw_port ap_mac channel radio essid rssi noise signal tx_bytes rx_bytes tx_packets rx_packets',
+                'clients' => 'mac is_online name hostname ip last_seen uptime satisfaction is_wired last_uplink_name sw_mac sw_port ap_mac channel radio essid rssi noise signal tx_bytes rx_bytes tx_packets rx_packets',
                 'users' => 'mac name hostname blocked',
                 'system' => 'version previous_version update_available update_downloaded uptime ubnt_device_type udm_version ip_addrs',
                 'health' => 'subsystem status latency drops gw_version wan_ip isp_name isp_organization xput_up xput_down speedtest_lastrun uptime_stats',

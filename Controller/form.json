@@ -11,7 +11,7 @@
         {"type":"CheckBox","name":"Write","caption":"Zugriffssperren und PoE-Neustarts erlauben"},
         {"type":"CheckBox","name":"Forwarding","caption":"Änderungen an Portweiterleitungen erlauben"}
     ],
-    "actions":[{"type":"Button","caption":"Zertifikat anzeigen (ohne Anmeldung)","onClick":"echo UTSC_Certificate($id);"},{"type":"Button","caption":"Standorte abrufen und Verbindung prüfen","onClick":"echo UTSC_Sites($id);"}],
+    "actions":[{"type":"Button","caption":"Verbinden und Standorte laden","onClick":"echo UTSC_Sites($id);"}],
     "status":[
         {"code":200,"icon":"error","caption":"Konfiguration unvollständig"},
         {"code":201,"icon":"error","caption":"Controller-Anfrage fehlgeschlagen – Meldungen prüfen"}
