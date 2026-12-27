@@ -29,6 +29,7 @@ trait UTSSettings
             $this->RegisterPropertyString('Targets', '[]');
         }
         if (self::KIND === 'Presence') {
+            $this->RegisterPropertyBoolean('Diagnostics', false);
             $this->RegisterPropertyInteger('Delay', 30);
             $this->RegisterPropertyInteger('MaxAge', 0);
         }
@@ -88,11 +89,14 @@ trait UTSSettings
             $ident = $object['ObjectIdent'];
             if ($object['ObjectType'] === 2 && preg_match('/^M[0-9a-f]{12}(P[0-9]+)?_/', $ident, $m) && !isset($targets[$m[0]])) {
                 $this->UnregisterVariable($ident);
+            } elseif (self::KIND === 'Presence' && $object['ObjectType'] === 2
+                && preg_match('/^(Updated|Changed|ChangeCount|M[0-9a-f]{12}_(LastSeen|LastChange|Reason))$/D', $ident)) {
+                IPS_SetHidden($child, !$this->option('Diagnostics') || ($ident === 'Changed' && !$this->option('Notify')));
             }
         }
         foreach ($targets as $id => [$mac,$title]) {
             if (self::KIND === 'Presence') {
-                $this->RegisterVariableBoolean($id.'Present', $title.'Anwesend', '~Presence');
+                $this->RegisterVariableBoolean($id.'Present', substr($title, 0, -strlen(' · ')), '~Presence');
             } elseif (self::KIND === 'Access' || self::KIND === 'PoE') {
                 $access = self::KIND === 'Access';
                 $action = $id.($access ? 'Allowed' : 'Cycle');
@@ -104,8 +108,12 @@ trait UTSSettings
             }
         }
         if (self::KIND === 'Presence') {
-            $this->RegisterVariableInteger('ChangeCount', 'Anzahl der Anwesenheitswechsel');
-            $this->MaintainVariable('Changed', 'Anwesenheit geändert', 0, '~Switch', 0, $this->option('Notify'));
+            if ($this->option('Diagnostics')) {
+                $this->RegisterVariableInteger('ChangeCount', 'Anzahl der Anwesenheitswechsel');
+                if ($this->option('Notify')) {
+                    $this->RegisterVariableBoolean('Changed', 'Anwesenheit geändert', '~Switch');
+                }
+            }
         }
         $seconds = $this->ReadPropertyInteger('Interval');
         $this->SetTimerInterval('Poll', $seconds > 0 ? max(10, min(86400, $seconds)) * 1000 : 0);
@@ -163,13 +171,22 @@ trait UTSSettings
             $actions[] = ['type' => 'Button', 'caption' => 'MAC manuell eingeben', 'onClick' => self::PREFIX.'_Manual($id);'];
         }
         if (self::KIND === 'Presence') {
-            $actions[] = ['type' => 'Button', 'caption' => 'Schneller abfragen (15 s, Abwesenheit nach 30 s) und speichern',
-                'onClick' => 'IPS_SetProperty($id, "Interval", 15); IPS_SetProperty($id, "Delay", 30); IPS_ApplyChanges($id); UTSP_Refresh($id);'];
             $elements[] = ['type' => 'NumberSpinner', 'name' => 'MaxAge', 'caption' => 'Veraltete Clients nach Sekunden ignorieren (0 = aus)', 'minimum' => 0, 'maximum' => 86400];
             $elements[] = ['type' => 'NumberSpinner', 'name' => 'Delay', 'caption' => 'Abwesenheit verzögern (s)', 'minimum' => 0, 'maximum' => 86400];
         }
         foreach ($this->groups() as $key => $label) {
             $elements[] = ['type' => 'CheckBox', 'name' => $key, 'caption' => $label];
+        }
+        if (self::KIND === 'Presence') {
+            $fields = array_column($elements, null, 'name');
+            $advanced = [$fields['Interval'], $fields['MaxAge'],
+                ['type' => 'CheckBox', 'name' => 'Diagnostics', 'caption' => 'Zusätzliche Diagnosevariablen anzeigen'],
+                $fields['Notify']];
+            $elements = [$fields['Targets'], $fields['Delay'],
+                ['type' => 'ExpansionPanel', 'caption' => 'Erweitert', 'expanded' => false, 'items' => $advanced]];
+            if (!$choices) {
+                array_pop($actions);
+            }
         }
         return json_encode(['elements' => $elements, 'actions' => $actions, 'status' => [
             ['code' => 200, 'icon' => 'error', 'caption' => 'Geräteliste, MAC oder Port prüfen'],

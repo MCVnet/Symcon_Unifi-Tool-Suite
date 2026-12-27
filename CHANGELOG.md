@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1 – Build 5
+
+Anwesenheit mit einer Statusvariable pro Gerät. Diagnose und zusätzliche Einstellungen unter Erweitert. Bestehende Diagnosevariablen werden ausgeblendet und weiter aktualisiert.
+
 ## 0.1 – Build 4
 
 Automatischer Zertifikatsabruf bei cURL 60 mit expliziter Bestätigung. Schnellere Anwesenheitsabfrage, Wechselzähler, Statusgrund und optionale Altersprüfung. Laufende Abwesenheitsfristen bleiben bei erneutem Anwenden erhalten.

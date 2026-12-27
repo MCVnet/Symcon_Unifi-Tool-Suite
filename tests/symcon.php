@@ -14,5 +14,18 @@ foreach (glob(__DIR__.'/../*/module.json') as $file) {
         throw new Exception('Fehlender Controller');
     }
     json_decode(IPS_GetConfigurationForm($instance), true, 512, JSON_THROW_ON_ERROR);
+    if ($meta['name'] === 'UTS Presence') {
+        if (count(IPS_GetChildrenIDs($instance)) !== 1) {
+            throw new Exception('Zusätzliche Variablen in der einfachen Ansicht');
+        }
+        IPS_SetProperty($instance, 'Diagnostics', true);
+        IPS_ApplyChanges($instance);
+        $counter = IPS_GetObjectIDByIdent('ChangeCount', $instance);
+        IPS_SetProperty($instance, 'Diagnostics', false);
+        IPS_ApplyChanges($instance);
+        if (!IPS_GetObject($counter)['ObjectIsHidden']) {
+            throw new Exception('Diagnose nicht ausgeblendet');
+        }
+    }
     echo $meta['name']." OK\n";
 }

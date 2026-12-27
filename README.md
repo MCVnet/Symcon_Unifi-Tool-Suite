@@ -2,7 +2,7 @@
 
 **Autor:** Matthias Vogel
 
-**0.1 · Build 4 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**0.1 · Build 5 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
@@ -16,7 +16,7 @@
 3. DNS-Namen oder IPv4-Adresse ohne Protokoll und Pfad eintragen. Das HTTPS-Zertifikat muss zum Namen passen und auf dem Symcon-Host vertrauenswürdig sein. Lokales Network-Konto mit Leserechten und Passwort hinterlegen. Für UniFi OS zunächst Port 443 verwenden. Für einen klassischen Network-Server „Klassischer Network Controller“ wählen und dessen HTTPS-Port eintragen, häufig 8443.
 4. Standortkürzel zunächst auf `default` belassen, speichern und **Verbinden und Standorte laden** drücken. Das passende Kürzel aus der Liste wählen und speichern. Für einen zweiten Standort einen weiteren Controller anlegen. Zeitlimit pro HTTP-Anfrage 2–20 Sekunden, Standard 8. Eine Anmeldung und mehrere Abfragen können zusammen länger dauern.
 5. Die gewünschte Funktionsinstanz hinzufügen. Einstellungen speichern, **Geräte laden** drücken und in der Liste eine Zeile mit Bezeichnung und MAC ergänzen. Alternativ **MAC manuell eingeben** wählen, etwa für einen gerade abwesenden Client. Schreibweise `02:00:00:00:00:01` (synthetisch). Vor einem Neuladen des Formulars Änderungen speichern.
-6. Speichern und **Jetzt aktualisieren** drücken. Die Variable „Letzte erfolgreiche Abfrage“ (`Updated`) prüfen. Standardintervall 60 Sekunden (Anwesenheit 15 Sekunden), 0 für manuell, sonst 10–86400 Sekunden. Bei mehreren Instanzen und großen Netzen längere Intervalle wählen. Jede Instanz fragt separat ab, die Sitzung ist gemeinsam.
+6. Speichern und **Jetzt aktualisieren** drücken. Bei Anwesenheit den Gerätestatus prüfen, sonst „Letzte erfolgreiche Abfrage“ (`Updated`). Standardintervall 60 Sekunden (Anwesenheit 15 Sekunden), 0 für manuell, sonst 10–86400 Sekunden. Bei mehreren Instanzen und großen Netzen längere Intervalle wählen. Jede Instanz fragt separat ab, die Sitzung ist gemeinsam.
 
 Zielplattform ist IP-Symcon ab 7.2 mit PHP 8 und cURL. Die Mindestversion ist eine Entwicklungsentscheidung. Es gibt noch keine bestätigte Kombination aus Symcon-, Network- und Firmware-Version und keine Store-Freigabe.
 
@@ -37,11 +37,17 @@ Geräte-Idents beginnen mit M und der kleingeschriebenen MAC ohne Doppelpunkte, 
 
 Messwerte entstehen erst bei verfügbaren Daten. Fehlende, abgewählte und veraltete Detailwerte behalten ihren letzten Stand. Bei Wechsel zwischen LAN und WLAN können deshalb alte Funkwerte sichtbar bleiben. Immer `Updated`, Instanzstatus und `Online` bzw. `Known` mit auswerten. Ein nicht erreichbarer Controller ist keine Abwesenheitsmeldung. Nach einem Neustart kann die Abwesenheitsfrist neu beginnen. Private wechselnde WLAN-Adressen und schlafende Geräte können die Erkennung verfälschen.
 
-## Anwesenheit prüfen
+## Anwesenheit
 
-Bei vorhandenen Instanzen bleiben gespeicherte Intervalle erhalten. **Schneller abfragen** speichert 15 Sekunden Intervall und 30 Sekunden Verzögerung. Ab dem Verschwinden aus der aktiven Clientliste dauert die Abmeldung damit normalerweise 30–45 Sekunden. UniFi kann getrennte Geräte noch länger führen. Die Rückkehr wird bei der nächsten erfolgreichen Erkennung gemeldet.
+Geräte auswählen, benennen und speichern. Pro Gerät entsteht eine Variable mit dem gewählten Namen und dem Zustand anwesend oder abwesend. Der Ident bleibt unverändert. Die Abwesenheitsverzögerung ist direkt einstellbar.
 
-- Für eigene Ereignisse die jeweilige Variable **Anwesend** bei Änderung auswerten. **Anwesenheit geändert** kann bei direkt aufeinanderfolgenden Wechseln wahr bleiben. **Anzahl der Anwesenheitswechsel** (ChangeCount) zählt jeden beobachteten Übergang einschließlich der ersten Erkennung eines anwesenden Geräts.
+Unter **Erweitert** befinden sich Abfrageintervall, Altersprüfung und optionale Diagnosevariablen. Vorhandene Diagnosevariablen bleiben für bestehende Ereignisse erhalten und werden bei deaktivierter Diagnose ausgeblendet. In der Verwaltung können ausgeblendete Objekte weiterhin sichtbar sein.
+
+### Optionale Diagnose
+
+Bei vorhandenen Instanzen bleiben gespeicherte Intervalle erhalten. Neue Instanzen verwenden 15 Sekunden Intervall und 30 Sekunden Verzögerung. Ab dem Verschwinden aus der aktiven Clientliste dauert die Abmeldung damit normalerweise 30–45 Sekunden. UniFi kann getrennte Geräte noch länger führen. Die Rückkehr wird bei der nächsten erfolgreichen Erkennung gemeldet.
+
+- Für eigene Ereignisse die jeweilige Gerätevariable bei Änderung auswerten. **Anwesenheit geändert** kann bei direkt aufeinanderfolgenden Wechseln wahr bleiben. **Anzahl der Anwesenheitswechsel** (ChangeCount) zählt jeden beobachteten Übergang einschließlich der ersten Erkennung eines anwesenden Geräts.
 - **Erkennung** zeigt den Grund und die Restwartezeit zum Abfragezeitpunkt. **Letzter Wechsel** und **Letzter Controller-Kontakt** erscheinen bei verfügbaren Daten.
 - Wenn ein getrennter Client weiter als verbunden gilt und der letzte Kontakt veraltet, kann **Veraltete Clients nach Sekunden ignorieren** z. B. auf 180 gesetzt werden. Erst prüfen, wie häufig der Controller last_seen bei verbundenen Geräten aktualisiert. Standard 0 deaktiviert die Altersprüfung. Fehlende Zeitstempel allein bewirken keine Abmeldung.
 - Bleibt **Letzte erfolgreiche Abfrage** stehen, Intervall, Controller und Instanzmeldungen prüfen. Bei Verbindungsfehlern bleiben die letzten Zustände erhalten.

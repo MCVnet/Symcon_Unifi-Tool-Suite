@@ -18,6 +18,7 @@ function IPS_SemaphoreEnter($key, $ms)
 function IPS_SemaphoreLeave($key)
 {
 }
+function IPS_GetObjectIDByIdent($id, $parent) { return false; }
 function IPS_GetChildrenIDs($id)
 {
     return [];
@@ -76,13 +77,22 @@ foreach (glob(__DIR__.'/../*/module.json') as $file) {
     $m = new $class();
     $m->Create();
     $form = json_decode($m->GetConfigurationForm(), true, 512, JSON_THROW_ON_ERROR);
-    check(!array_diff(array_keys($m->props), array_column($form['elements'], 'name')), $class.' form');
+    $fields = $form['elements'];
+    foreach ($form['elements'] as $element) {
+        $fields = array_merge($fields, $element['items'] ?? []);
+    }
+    check(!array_diff(array_keys($m->props), array_column($fields, 'name')), $class.' form');
     $m->props['Targets'] = json_encode([['Mac' => $mac, 'Port' => 3]]);
     $m->ApplyChanges();
     $modules[$class] = $m;
 }
 check(count(array_unique($ids)) === 9, 'GUID');
 $p = $modules['UTSPresence'];
+$simple = clone $p;
+$simple->responses['clients'] = ['data'=>[['mac'=>$mac, 'last_seen'=>time()]]];
+check($simple->Refresh() && array_keys($simple->values) === [$id.'Present'], 'only presence by default');
+$p->props['Diagnostics'] = true;
+$p->ApplyChanges();
 $p->responses['clients'] = ['data' => [['mac' => $mac]]];
 check($p->Refresh() && $p->values[$id.'Present'], 'present');
 $p->responses['clients'] = ['error' => 'offline'];

@@ -19,8 +19,17 @@ trait UTSMonitor
         return $reply['data'];
     }
 
+    private function showDetail(string $id): bool
+    {
+        return self::KIND !== 'Presence' || $this->option('Diagnostics')
+            || @IPS_GetObjectIDByIdent($id, $this->InstanceID) !== false;
+    }
+
     private function put(string $id, string $name, $value, string $profile = ''): void
     {
+        if (!$this->showDetail($id)) {
+            return;
+        }
         $type = ['boolean' => 0, 'integer' => 1, 'double' => 2, 'string' => 3][gettype($value)];
         $this->MaintainVariable($id, $name, $type, $profile, 0, true);
         $this->SetValue($id, $value);
@@ -126,10 +135,10 @@ trait UTSMonitor
         }
         if (self::KIND === 'Presence') {
             $this->SetBuffer('Missing', json_encode($pending));
-            if ($changes > 0) {
+            if ($changes > 0 && $this->showDetail('ChangeCount')) {
                 $this->SetValue('ChangeCount', $this->GetValue('ChangeCount') + $changes);
             }
-            if ($this->option('Notify')) {
+            if ($this->option('Notify') && $this->showDetail('Changed')) {
                 $this->SetValue('Changed', $changes > 0);
             }
         }
