@@ -12,7 +12,7 @@ trait UTSNetwork
         $reads = ['sites' => '/api/self/sites', 'clients' => $base.'stat/sta', 'devices' => $base.'stat/device',
             'users' => $base.'stat/alluser', 'system' => $base.'stat/sysinfo', 'health' => $base.'stat/health',
             'rules' => $base.'rest/portforward'];
-        $op = $r['op'];
+        $op = $r['op'] ?? '';
         if (isset($reads[$op])) {
             if ($op === 'health') {
                 try {
@@ -44,8 +44,28 @@ trait UTSNetwork
                 'health' => 'subsystem status latency drops gw_version wan_ip isp_name isp_organization xput_up xput_down speedtest_lastrun uptime_stats',
                 'rules' => '_id name enabled'
             };
+            if (isset($r['targets']) && in_array($op, ['clients', 'users', 'devices'], true)) {
+                $wanted = array_fill_keys($r['targets'], true);
+                $selected = [];
+                foreach ($rows as $row) {
+                    $mac = strtolower(str_replace('-', ':', trim($row['mac'] ?? '')));
+                    if (!preg_match('/^(?:[0-9a-f]{2}:){5}[0-9a-f]{2}$/D', $mac)) {
+                        throw new UTSFailure('Ungültige Gerätedaten vom Controller.');
+                    }
+                    if (isset($wanted[$mac])) {
+                        $selected[] = $row;
+                    }
+                }
+                $rows = $selected;
+                if ($op === 'clients' && ($r['presence'] ?? false)) {
+                    $fields = 'mac is_online last_seen';
+                }
+            }
             $keys = array_flip(explode(' ', $fields));
             return array_map(static fn (array $row) => array_intersect_key($row, $keys), $rows);
+        }
+        if ($op === 'rule' && !$this->ReadPropertyBoolean('Forwarding')) {
+            throw new UTSFailure('Portweiterleitungen sind unter Berechtigungen gesperrt.');
         }
         if ($op === 'rule' && $this->ReadPropertyBoolean('Forwarding') && is_bool($r['enabled'] ?? null)
             && preg_match('/^[a-zA-Z0-9_-]+$/D', $r['id'] ?? '')

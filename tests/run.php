@@ -41,7 +41,11 @@ class IPSModule
     public function __call($method, $args)
     {
         $id = $args[0] ?? '';
-        if (str_starts_with($method, 'RegisterProperty')) {
+        if ($method === 'RegisterAttributeString' || $method === 'WriteAttributeString') {
+            $this->buffers[$id] = $args[1];
+        } elseif ($method === 'ReadAttributeString') {
+            return $this->buffers[$id];
+        } elseif (str_starts_with($method, 'RegisterProperty')) {
             $this->props[$id] = $args[1];
         } elseif (str_starts_with($method, 'ReadProperty')) {
             return $this->props[$id];
@@ -200,4 +204,20 @@ check($m->Refresh() && $m->values[$id.'Online'] && !$m->values['M020000000002_On
 $m->Discover();
 $form = json_decode($m->GetConfigurationForm(),true);
 check($form['elements'][2]['columns'][1]['edit']['options'][0]['value'] === $mac,'selection');
+$f->sequence = [[200, ['meta'=>['rc'=>'ok'], 'data'=>[
+    ['mac'=>$mac, 'hostname'=>'example', 'last_seen'=>123],
+    ['mac'=>'02:00:00:00:00:02']
+]]]];
+check($send('clients', ['targets'=>[$mac], 'presence'=>true])['data'] === [['mac'=>$mac, 'last_seen'=>123]], 'minimal presence payload');
+$f->sequence = [[403,null],[403,null]];
+$n = count($f->logs);
+$send('clients');
+$send('clients');
+check(count($f->logs) === $n + 1, 'repeated error');
+try {
+    $modules['UTSPoE']->RequestAction('M020000000001P3_Cycle', 'false');
+    throw new Exception('invalid action accepted');
+} catch (InvalidArgumentException $expected) {
+    check(true, 'invalid switch rejected');
+}
 echo "$count Prüfungen erfolgreich\n";

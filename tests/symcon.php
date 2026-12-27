@@ -18,6 +18,10 @@ foreach (glob(__DIR__.'/../*/module.json') as $file) {
         if (count(IPS_GetChildrenIDs($instance)) !== 1) {
             throw new Exception('Zusätzliche Variablen in der einfachen Ansicht');
         }
+        $original = IPS_GetObjectIDByIdent('M020000000001_Present', $instance);
+        $manual = IPS_CreateVariable(0);
+        IPS_SetParent($manual, $instance);
+        IPS_SetIdent($manual, 'M020000000001_Custom');
         IPS_SetProperty($instance, 'Diagnostics', true);
         IPS_ApplyChanges($instance);
         $counter = IPS_GetObjectIDByIdent('ChangeCount', $instance);
@@ -25,6 +29,11 @@ foreach (glob(__DIR__.'/../*/module.json') as $file) {
         IPS_ApplyChanges($instance);
         if (!IPS_GetObject($counter)['ObjectIsHidden']) {
             throw new Exception('Diagnose nicht ausgeblendet');
+        }
+        IPS_SetProperty($instance, 'Targets', json_encode([['Mac'=>'02:00:00:00:00:02']]));
+        IPS_ApplyChanges($instance);
+        if (!IPS_VariableExists($manual) || IPS_VariableExists($original)) {
+            throw new Exception('Eigentümerprüfung beim Gerätewechsel fehlgeschlagen');
         }
     }
     echo $meta['name']." OK\n";

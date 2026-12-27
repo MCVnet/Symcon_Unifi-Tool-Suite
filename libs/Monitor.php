@@ -31,7 +31,13 @@ trait UTSMonitor
             return;
         }
         $type = ['boolean' => 0, 'integer' => 1, 'double' => 2, 'string' => 3][gettype($value)];
-        $this->MaintainVariable($id, $name, $type, $profile, 0, true);
+        if (!@IPS_GetObjectIDByIdent($id, $this->InstanceID)) {
+            $this->MaintainVariable($id, $name, $type, $profile, 0, true);
+            $variable = @IPS_GetObjectIDByIdent($id, $this->InstanceID);
+            if ($variable && preg_match('/^M[0-9a-f]{12}(P[0-9]+)?_/', $id)) {
+                $this->rememberNewVariable($id, $variable);
+            }
+        }
         $this->SetValue($id, $value);
     }
 
@@ -48,15 +54,24 @@ trait UTSMonitor
                 $this->pollTargets();
             }
             $this->put('Updated', 'Letzte erfolgreiche Abfrage', time(), '~UnixTimestamp');
+            $this->SetBuffer('PollError', '');
             $this->SetStatus(102);
             $this->SendDebug('UniFi', 'Aktualisiert', 0);
             return true;
         } catch (Throwable $e) {
             $this->SetStatus(201);
-            $this->LogMessage($e instanceof RuntimeException ? $e->getMessage() : 'Datenverarbeitung fehlgeschlagen', KL_WARNING);
+            $message = $e instanceof RuntimeException ? $e->getMessage() : 'Datenverarbeitung fehlgeschlagen';
+            if ($this->GetBuffer('PollError') !== $message) {
+                $this->LogMessage($message, KL_WARNING);
+                $this->SetBuffer('PollError', $message);
+            }
             return false;
         } finally {
-            IPS_SemaphoreLeave($key);
+            try {
+                $this->saveNewVariables();
+            } finally {
+                IPS_SemaphoreLeave($key);
+            }
         }
     }
 
@@ -67,7 +82,8 @@ trait UTSMonitor
             'Device','PoE' => 'devices', 'Access' => 'users', default => 'clients'
         };
         $index = [];
-        foreach ($this->query($op) as $row) {
+        $macs = array_values(array_unique(array_column($targets, 0)));
+        foreach ($this->query($op, ['targets' => $macs, 'presence' => self::KIND === 'Presence']) as $row) {
             if (empty($row['mac'])) {
                 throw new RuntimeException('Gerätedatensatz ohne MAC-Adresse');
             }
@@ -167,6 +183,9 @@ trait UTSMonitor
 
     public function RequestAction($Ident, $Value)
     {
+        if (!in_array($Value, [true, false, 1, 0, '1', '0'], true)) {
+            throw new InvalidArgumentException('Bitte Ein oder Aus wählen.');
+        }
         foreach ($this->targets() as $id => [$mac,,$port]) {
             if (self::KIND === 'Access' && $Ident === $id.'Allowed') {
                 return $this->control($mac, 0, (bool)$Value);

@@ -21,6 +21,7 @@ trait UTSSettings
     public function Create()
     {
         parent::Create();
+        $this->RegisterAttributeString('OwnedVariables', '{}');
         $this->ConnectParent(UTSBus::CONTROLLER);
         $this->RegisterPropertyInteger('Interval', self::KIND === 'Presence' ? 15 : 60);
         if (self::KIND === 'Internet') {
@@ -70,6 +71,32 @@ trait UTSSettings
         return $targets;
     }
 
+    private array $newVariables = [];
+
+    // Track actual IDs so a similarly named user variable is never removed by prefix alone.
+    private function rememberNewVariable(string $ident, int $variable): void
+    {
+        $this->newVariables[$ident] = $variable;
+    }
+
+    private function saveNewVariables(): void
+    {
+        if ($this->newVariables) {
+            $owned = json_decode($this->ReadAttributeString('OwnedVariables'), true) ?: [];
+            $this->WriteAttributeString('OwnedVariables', json_encode($this->newVariables + $owned));
+            $this->newVariables = [];
+        }
+    }
+
+    private function registerSwitch(string $ident, string $name, string $profile): void
+    {
+        $existing = @IPS_GetObjectIDByIdent($ident, $this->InstanceID);
+        $variable = $this->RegisterVariableBoolean($ident, $name, $profile);
+        if (!$existing && $variable) {
+            $this->rememberNewVariable($ident, $variable);
+        }
+    }
+
     public function ApplyChanges()
     {
         parent::ApplyChanges();
@@ -84,23 +111,32 @@ trait UTSSettings
             $pending = json_decode($this->GetBuffer('Missing'), true) ?: [];
             $this->SetBuffer('Missing', json_encode(array_intersect_key($pending, $targets)));
         }
+        $owned = json_decode($this->ReadAttributeString('OwnedVariables'), true) ?: [];
+        $removed = false;
         foreach (IPS_GetChildrenIDs($this->InstanceID) as $child) {
             $object = IPS_GetObject($child);
             $ident = $object['ObjectIdent'];
             if ($object['ObjectType'] === 2 && preg_match('/^M[0-9a-f]{12}(P[0-9]+)?_/', $ident, $m) && !isset($targets[$m[0]])) {
-                $this->UnregisterVariable($ident);
+                if (($owned[$ident] ?? null) === $child) {
+                    $this->UnregisterVariable($ident);
+                    unset($owned[$ident]);
+                    $removed = true;
+                }
             } elseif (self::KIND === 'Presence' && $object['ObjectType'] === 2
                 && preg_match('/^(Updated|Changed|ChangeCount|M[0-9a-f]{12}_(LastSeen|LastChange|Reason))$/D', $ident)) {
                 IPS_SetHidden($child, !$this->option('Diagnostics') || ($ident === 'Changed' && !$this->option('Notify')));
             }
         }
+        if ($removed) {
+            $this->WriteAttributeString('OwnedVariables', json_encode($owned));
+        }
         foreach ($targets as $id => [$mac,$title]) {
             if (self::KIND === 'Presence') {
-                $this->RegisterVariableBoolean($id.'Present', substr($title, 0, -strlen(' · ')), '~Presence');
+                $this->registerSwitch($id.'Present', substr($title, 0, -strlen(' · ')), '~Presence');
             } elseif (self::KIND === 'Access' || self::KIND === 'PoE') {
                 $access = self::KIND === 'Access';
                 $action = $id.($access ? 'Allowed' : 'Cycle');
-                $this->RegisterVariableBoolean($action, $title.($access ? 'Zugang erlaubt' : 'PoE neu starten'), '~Switch');
+                $this->registerSwitch($action, $title.($access ? 'Zugang erlaubt' : 'PoE neu starten'), '~Switch');
                 $this->EnableAction($action);
                 if ($access) {
                     $this->put($id.'Known', $title.'Sperrstatus bekannt', false);
@@ -115,6 +151,7 @@ trait UTSSettings
                 }
             }
         }
+        $this->saveNewVariables();
         $seconds = $this->ReadPropertyInteger('Interval');
         $this->SetTimerInterval('Poll', $seconds > 0 ? max(10, min(86400, $seconds)) * 1000 : 0);
         $this->SetStatus(102);

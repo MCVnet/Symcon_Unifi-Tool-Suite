@@ -169,6 +169,7 @@ class UTSController extends IPSModule
                 throw new DomainException('Unbekannte Schnittstelle');
             }
             $data = $this->route($request);
+            $this->SetBuffer('LastError', '');
             $this->SetStatus(102);
             $this->SendDebug('UniFi', 'Anfrage erfolgreich', 0);
             return json_encode(['data' => $data], JSON_INVALID_UTF8_SUBSTITUTE);
@@ -177,7 +178,10 @@ class UTSController extends IPSModule
             if ($e instanceof UTSFailure) {
                 $this->SetStatus(201);
             }
-            $this->LogMessage($message, KL_WARNING);
+            if ($this->GetBuffer('LastError') !== $message) {
+                $this->LogMessage($message, KL_WARNING);
+                $this->SetBuffer('LastError', $message);
+            }
             return json_encode(['error' => $message]);
         } finally {
             IPS_SemaphoreLeave($lock);

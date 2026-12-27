@@ -2,9 +2,9 @@
 
 **Autor:** Matthias Vogel
 
-**0.1 · Build 6 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**0.1 · Build 7 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
-[Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
+[Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Symcon-Prüfung](docs/Symcon.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
 ## Installation
 
@@ -33,7 +33,7 @@ Zielplattform ist IP-Symcon ab 7.2 mit PHP 8 und cURL. Die Mindestversion ist ei
 | UTS Access | UTSA | Pro MAC ein Schalter `Allowed` mit ~Switch. Ein erlaubt den Zugang, Aus sperrt ihn. Nur bei `Known=true` wurde der Wert vom Controller bestätigt. |
 | UTS PoE | UTSW | Switch-MAC und physische Portnummer. „1 bis Port“ erzeugt je Port von 1 bis einschließlich der Nummer einen Auslöser. Sonst gilt genau dieser Port. `Cycle` auf Ein startet den Stromzyklus und springt nach Annahme zurück. |
 
-Geräte-Idents beginnen mit M und der kleingeschriebenen MAC ohne Doppelpunkte, bei PoE zusätzlich P und Portnummer, dann Unterstrich. Beispiel `M020000000001_Online`. Ein gelöschter Geräteeintrag entfernt zugehörige Modulvariablen beim Speichern einer gültigen Liste. Vorher betroffene Ereignisse und Archivierung prüfen. Für eine Pause das Intervall auf 0 setzen.
+Geräte-Idents beginnen mit M und der kleingeschriebenen MAC ohne Doppelpunkte, bei PoE zusätzlich P und Portnummer, dann Unterstrich. Beispiel `M020000000001_Online`. Beim Entfernen eines Gerätes aus einer gültigen Liste löscht die Suite nur Variablen, die sie ab Build 7 selbst angelegt und anhand ihrer Objekt-ID erfasst hat. Ältere Variablen bleiben erhalten und können nach dem Entfernen des Gerätes veraltete Werte anzeigen. Vorher betroffene Ereignisse und Archivierung prüfen. Für eine Pause das Intervall auf 0 setzen.
 
 Messwerte entstehen erst bei verfügbaren Daten. Fehlende, abgewählte und veraltete Detailwerte behalten ihren letzten Stand. Bei Wechsel zwischen LAN und WLAN können deshalb alte Funkwerte sichtbar bleiben. Immer `Updated`, Instanzstatus und `Online` bzw. `Known` mit auswerten. Ein nicht erreichbarer Controller ist keine Abwesenheitsmeldung. Nach einem Neustart kann die Abwesenheitsfrist neu beginnen. Private wechselnde WLAN-Adressen und schlafende Geräte können die Erkennung verfälschen.
 

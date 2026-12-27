@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1 – Build 7
+
+Weniger Daten zwischen Instanzen und weniger wiederholte Logeinträge. Schutz fremder Variablen beim Gerätewechsel, strengere Prüfung der Schaltwerte und zusätzliche Strukturtests. Hinweise zur Migration im Symcon-Prüfbericht.
+
 ## 0.1 – Build 6
 
 Einfacheres Controller-Formular mit separaten Berechtigungen, erweiterten Einstellungen und konkreten Hinweisen bei Verbindungsproblemen.
