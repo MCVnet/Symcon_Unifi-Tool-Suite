@@ -44,10 +44,16 @@ with tempfile.TemporaryDirectory() as d:
     $c->Create();
     $c->props = array_merge($f->props,['Host'=>'127.0.0.1','Legacy'=>false,'Port'=>(int)$argv[1]]);
     $c->ApplyChanges();
+    $info = $c->Certificate();
+    check(str_contains($info,'sha256//'),$info);
+    $c->props['KeyPin'] = match($argv[2]) {
+        'pinned'=>substr($info,-52), 'wrong'=>'sha256//'.base64_encode(str_repeat('x',32)), default=>''
+    };
     $reply = json_decode($c->ForwardData(json_encode(['DataID'=>UTSBus::REQUEST,'op'=>'cycle','mac'=>$mac,'port'=>3])),true);
-    check(isset($reply['data']) === ($argv[2] === 'trusted'),json_encode($reply));
+    check(isset($reply['data']) === in_array($argv[2],['trusted','pinned']),json_encode($reply));
+    if ($argv[2] === 'wrong') check(str_contains($reply['error'],'stimmt nicht'), 'pin mismatch');
     """
-    for state in ['untrusted','trusted']:
+    for state in ['untrusted','trusted','pinned','wrong']:
         subprocess.run(['php','-d','curl.cainfo='+(cert if state=='trusted' else d+'/missing.pem'),'-r',php,str(server.server_port),state],check=True)
     server.shutdown()
     print('HTTPS OK')

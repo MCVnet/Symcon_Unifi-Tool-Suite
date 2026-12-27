@@ -115,6 +115,17 @@ trait UTSNetwork
                 return strlen($line);
             }
         ]);
+        $pin = trim($this->ReadPropertyString('KeyPin'));
+        if ($pin !== '') {
+            if (!preg_match('~^sha256//[A-Za-z0-9+/]{43}=$~D', $pin)
+                || !defined('CURLOPT_PINNEDPUBLICKEY')
+                || !curl_setopt($curl, CURLOPT_PINNEDPUBLICKEY, $pin)) {
+                throw new UTSFailure('Schlüssel-Pin ungültig oder von cURL nicht unterstützt.');
+            }
+            // Only the explicitly trusted public key may authenticate this server.
+            curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 0);
+        }
         foreach ($session['cookies'] ?? [] as $cookie) {
             curl_setopt($curl, CURLOPT_COOKIELIST, $cookie);
         }
@@ -123,6 +134,12 @@ trait UTSNetwork
         }
         $raw = curl_exec($curl);
         if ($raw === false) {
+            if (curl_errno($curl) === 60) {
+                throw new UTSFailure('cURL 60 – Zertifikat nicht vertrauenswürdig oder Name unpassend. Passenden DNS-Namen verwenden oder Zertifikat anzeigen und Schlüssel-Pin prüfen.');
+            }
+            if (curl_errno($curl) === 90) {
+                throw new UTSFailure('Schlüssel-Pin stimmt nicht überein. Controller-Identität vor einer Änderung prüfen.');
+            }
             throw new UTSFailure('HTTPS-Verbindung fehlgeschlagen (cURL '.curl_errno($curl).') – Zertifikat, Adresse und Zeitlimit prüfen');
         }
         $session['cookies'] = curl_getinfo($curl, CURLINFO_COOKIELIST);

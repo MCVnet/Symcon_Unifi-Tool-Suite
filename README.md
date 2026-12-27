@@ -2,7 +2,7 @@
 
 **Autor:** Matthias Vogel
 
-**0.1 · Build 1 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**0.1 · Build 2 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
@@ -59,10 +59,20 @@ $rules = UTSI_GetPortForwardRules(23456); // _id, name, enabled, soweit geliefer
 
 Alle Funktionsinstanzen bieten `<Präfix>_Refresh(InstanzID)` mit booleschem Ergebnis. Steuerfunktionen melden bei Annahme true, bei Fehlern können sie eine Ausnahme auslösen. In Automationen mit try/catch abfangen. Ein angenommener Befehl bestätigt noch keine physische Wirkung. Für die Visualisierung die Aktionsvariable direkt verwenden. Ein einfaches SetValue löst keinen Befehl aus.
 
+## Lokale Zertifikate bei cURL 60
+
+Wenn möglich einen passenden DNS-Namen und eine vertrauenswürdige Zertifikatskette verwenden. Alternativ lässt sich der öffentliche Schlüssel des Controllers fest hinterlegen.
+
+1. Adresse und Port speichern. Im Controller **Zertifikat anzeigen (ohne Anmeldung)** wählen. Dabei wird nur die TLS-Verbindung aufgebaut.
+2. Den SHA-256-Zertifikatsfingerabdruck mit einer unabhängig verifizierten Kopie vergleichen, etwa aus der bereits vertrauenswürdig eingerichteten Controller-Verwaltung. Bei Unsicherheit abbrechen.
+3. Nur bei Übereinstimmung den vollständigen Wert ab `sha256//` in **Optionaler Schlüssel-Pin** kopieren, speichern und **Standorte abrufen und Verbindung prüfen** wählen.
+
+Der [cURL-Schlüsselabgleich](https://curl.se/libcurl/c/CURLOPT_PINNEDPUBLICKEY.html) ersetzt bei gesetztem Pin die Prüfung von Zertifikatskette, Gültigkeitszeitraum und Hostnamen. Ein anderer Schlüssel wird abgewiesen. Bei Schlüsselwechsel erneut unabhängig prüfen. Ein leeres Feld stellt die normale TLS-Prüfung wieder her.
+
 ## Fehlerbehebung
 
 - **200** — Konfiguration, eindeutige MAC-Adressen, Anzahl der Geräte oder Portnummern prüfen.
-- **201** — Meldungen der Instanz und des Controllers prüfen. Bei cURL 60 Zertifikatskette und DNS-Namen, bei 28 Erreichbarkeit und Zeitlimit prüfen. Die Zertifikatsprüfung bleibt aktiv.
+- **201** — Meldungen der Instanz und des Controllers prüfen. Bei cURL 60 Zertifikatskette und DNS-Namen, bei 28 Erreichbarkeit und Zeitlimit prüfen. Standardmäßig sind Zertifikatskette und Name erforderlich.
 - **Anmeldung scheitert** — lokales Konto, Controller-Modus und Port prüfen. Interaktive Anmeldung und MFA-Dialoge werden nicht unterstützt. Bei HTTP 401 erfolgt einmalig eine neue Anmeldung. Bei Verbindungsfehlern erfolgt der nächste Versuch im folgenden Abfragezyklus. Schreibbefehle nach einem Timeout zuerst am Controller prüfen.
 - **403 oder fehlende Werte** — Standortrechte, Gerätefähigkeiten, Network-Version und Firmware prüfen. Eine leere aktive Clientliste gilt als gültige Momentaufnahme. Fehlende WAN-Statistiken sind kein Nachweis eines Ausfalls.
 - **Keine PoE-Wirkung** — angezeigte Portinformationen mit dem Switch abgleichen. Nur tatsächlich PoE-fähige Ports verwenden. Ohne Porttabelle ist ausschließlich manuelle Zuordnung möglich.

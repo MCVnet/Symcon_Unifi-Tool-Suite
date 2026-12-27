@@ -10,7 +10,7 @@ class UTSController extends IPSModule
     public function Create()
     {
         parent::Create();
-        foreach (['Host' => '', 'User' => '', 'Password' => '', 'Site' => 'default'] as $name => $default) {
+        foreach (['Host' => '', 'KeyPin' => '', 'User' => '', 'Password' => '', 'Site' => 'default'] as $name => $default) {
             $this->RegisterPropertyString($name, $default);
         }
         foreach (['Legacy', 'Write', 'Forwarding'] as $name) {
@@ -50,6 +50,38 @@ class UTSController extends IPSModule
             }
         }
         return json_encode($form);
+    }
+
+    public function Certificate(): string
+    {
+        if (!$this->configured()) {
+            return 'Bitte Controller-Einstellungen zuerst speichern.';
+        }
+        // TLS handshake only. No HTTP request, login or session cookie is sent.
+        try {
+            $context = stream_context_create(['ssl' => [
+                'capture_peer_cert' => true, 'verify_peer' => false, 'verify_peer_name' => false
+            ]]);
+            $address = 'tls://'.$this->ReadPropertyString('Host').':'.$this->ReadPropertyInteger('Port');
+            $socket = @stream_socket_client($address, $errno, $error, 5, STREAM_CLIENT_CONNECT, $context);
+            if (!$socket) {
+                return 'TLS-Verbindung fehlgeschlagen. Adresse und Port prüfen.';
+            }
+            $cert = stream_context_get_options($socket)['ssl']['peer_certificate'];
+            fclose($socket);
+            $fingerprint = openssl_x509_fingerprint($cert, 'sha256');
+            $pem = openssl_pkey_get_details(openssl_pkey_get_public($cert))['key'];
+            $der = base64_decode(preg_replace('/-----[^-]+-----|\s/', '', $pem), true);
+            if (!$der || !$fingerprint) {
+                return 'Zertifikat konnte nicht gelesen werden.';
+            }
+            $pin = 'sha256//'.base64_encode(hash('sha256', $der, true));
+            return "SHA-256 des Zertifikats mit einer vertrauenswürdigen Kopie vergleichen:\n"
+                .strtoupper(implode(':', str_split($fingerprint, 2)))
+                ."\nNur bei Übereinstimmung diesen Schlüssel-Pin übernehmen:\n".$pin;
+        } catch (Throwable $e) {
+            return 'Zertifikatsabruf nicht verfügbar. OpenSSL auf dem Symcon-Host prüfen.';
+        }
     }
 
     public function Sites(): string
