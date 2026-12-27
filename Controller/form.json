@@ -1,19 +1,26 @@
 {
     "elements": [
-        {"type":"ValidationTextBox","name":"Host","caption":"DNS-Name oder IPv4-Adresse ohne https://"},
-        {"type":"NumberSpinner","name":"Port","caption":"HTTPS-Port","minimum":1,"maximum":65535},
-        {"type":"ValidationTextBox","name":"KeyPin","caption":"Optionaler Schlüssel-Pin (sha256//…) statt CA- und Namensprüfung"},
-        {"type":"CheckBox","name":"Legacy","caption":"Klassischer Network Controller ohne UniFi OS (oft Port 8443)"},
-        {"type":"ValidationTextBox","name":"User","caption":"Lokaler Benutzer"},
+        {"type":"Label","caption":"Trage die Adresse und das lokale UniFi-Konto ein. Speichere die Einstellungen und klicke auf „Verbinden“."},
+        {"type":"ValidationTextBox","name":"Host","caption":"Controller-Adresse (IP oder Name ohne https:// und Port)"},
+        {"type":"ValidationTextBox","name":"User","caption":"Lokaler UniFi-Benutzername"},
         {"type":"PasswordTextBox","name":"Password","caption":"Passwort"},
-        {"type":"ValidationTextBox","name":"Site","caption":"Standortkürzel"},
-        {"type":"NumberSpinner","name":"Timeout","caption":"Zeitlimit je Anfrage (s)","minimum":2,"maximum":20},
-        {"type":"CheckBox","name":"Write","caption":"Zugriffssperren und PoE-Neustarts erlauben"},
-        {"type":"CheckBox","name":"Forwarding","caption":"Änderungen an Portweiterleitungen erlauben"}
+        {"type":"ValidationTextBox","name":"Site","caption":"Standort (zunächst „default“ lassen)"},
+        {"type":"ExpansionPanel","caption":"Berechtigungen","expanded":false,"items":[
+            {"type":"Label","caption":"Für die Überwachung kannst du beide Schalter ausgeschaltet lassen."},
+            {"type":"CheckBox","name":"Write","caption":"Geräte sperren und freigeben sowie PoE-Ports neu starten"},
+            {"type":"CheckBox","name":"Forwarding","caption":"Portweiterleitungen ein- und ausschalten"}
+        ]},
+        {"type":"ExpansionPanel","caption":"Erweitert","expanded":false,"items":[
+            {"type":"CheckBox","name":"Legacy","caption":"Klassischen Network Server ohne UniFi OS verwenden"},
+            {"type":"NumberSpinner","name":"Port","caption":"HTTPS-Port (UniFi OS meist 443, klassischer Server meist 8443)","minimum":1,"maximum":65535},
+            {"type":"NumberSpinner","name":"Timeout","caption":"Maximale Wartezeit pro Anfrage in Sekunden","minimum":2,"maximum":20},
+            {"type":"ValidationTextBox","name":"KeyPin","caption":"Vertrauenswürdiger Schlüssel (optional)"},
+            {"type":"Label","caption":"Leer lassen, um das Zertifikat wie üblich zu prüfen. Bei einem unbekannten Zertifikat hilft dir „Verbinden“."}
+        ]}
     ],
-    "actions":[{"type":"Button","caption":"Verbinden und Standorte laden","onClick":"echo UTSC_Sites($id);"}],
+    "actions":[{"type":"Button","caption":"Verbinden","onClick":"echo UTSC_Sites($id);"}],
     "status":[
-        {"code":200,"icon":"error","caption":"Konfiguration unvollständig"},
-        {"code":201,"icon":"error","caption":"Controller-Anfrage fehlgeschlagen – Meldungen prüfen"}
+        {"code":200,"icon":"error","caption":"Bitte Adresse, Zugangsdaten und Standort prüfen und speichern."},
+        {"code":201,"icon":"error","caption":"Anfrage fehlgeschlagen. Klicke auf „Verbinden“, um die Verbindung zu prüfen."}
     ]
 }

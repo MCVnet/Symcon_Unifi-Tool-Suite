@@ -78,7 +78,7 @@ trait UTSNetwork
                     $session
                 );
                 if ($code !== 200 || empty($session['cookies']) || ($login['meta']['rc'] ?? 'ok') !== 'ok') {
-                    throw new UTSFailure('Anmeldung fehlgeschlagen – Konto und Controller-Typ prüfen');
+                    throw new UTSFailure('Anmeldung fehlgeschlagen. Prüfe den lokalen Benutzernamen und das Passwort sowie unter „Erweitert“ den Servertyp.');
                 }
             }
             [$code, $reply] = $this->http(($legacy ? '' : '/proxy/network').$path, $method, $body, $session);
@@ -140,7 +140,14 @@ trait UTSNetwork
             if (curl_errno($curl) === 90) {
                 throw new UTSFailure('Schlüssel-Pin stimmt nicht überein. Controller-Identität vor einer Änderung prüfen.');
             }
-            throw new UTSFailure('HTTPS-Verbindung fehlgeschlagen (cURL '.curl_errno($curl).') – Zertifikat, Adresse und Zeitlimit prüfen');
+            $code = curl_errno($curl);
+            $hint = match ($code) {
+                6 => 'Der Controller-Name wurde nicht gefunden. Prüfe die Schreibweise oder verwende die IP-Adresse.',
+                7 => 'Der Controller ist nicht erreichbar. Prüfe die Adresse und unter „Erweitert“ den HTTPS-Port.',
+                28 => 'Der Controller antwortet zu langsam. Prüfe das Netzwerk oder erhöhe unter „Erweitert“ die Wartezeit.',
+                default => 'Verbindung fehlgeschlagen. Prüfe die Adresse und den HTTPS-Port.'
+            };
+            throw new UTSFailure($hint.' (cURL '.$code.')');
         }
         $session['cookies'] = curl_getinfo($curl, CURLINFO_COOKIELIST);
         if (empty($session['csrf'])) {

@@ -42,22 +42,25 @@ class UTSController extends IPSModule
     {
         $form = json_decode(file_get_contents(__DIR__.'/form.json'), true);
         $options = json_decode($this->GetBuffer('Sites'), true);
-        if ($options) {
-            foreach ($form['elements'] as &$field) {
-                if ($field['name'] === 'Site') {
-                    $field['type'] = 'Select';
-                    $field['options'] = $options;
-                }
+        foreach ($form['elements'] as &$field) {
+            if ($options && ($field['name'] ?? '') === 'Site') {
+                $field['caption'] = 'Standort';
+                $field['type'] = 'Select';
+                $field['options'] = $options;
+            }
+            if (in_array('Write', array_column($field['items'] ?? [], 'name'), true)) {
+                $field['expanded'] = $this->ReadPropertyBoolean('Write') || $this->ReadPropertyBoolean('Forwarding');
             }
         }
+        unset($field);
         $candidate = json_decode($this->GetBuffer('Candidate'), true);
         if ($candidate) {
-            $form['actions'][] = ['type' => 'Label', 'caption' => 'SHA-256 des Zertifikats – unabhängig vergleichen'];
+            $form['actions'][] = ['type' => 'Label', 'caption' => 'Vergleiche diesen Fingerabdruck mit dem Zertifikat deines Controllers. Bestätige nur, wenn beide übereinstimmen.'];
             foreach (explode("\n", $candidate['display']) as $line) {
                 $form['actions'][] = ['type' => 'Label', 'caption' => $line];
             }
             $form['actions'][] = [
-                'type' => 'Button', 'caption' => 'Fingerabdruck geprüft – speichern und verbinden',
+                'type' => 'Button', 'caption' => 'Fingerabdruck stimmt überein – verbinden',
                 'onClick' => '$pin = UTSC_CheckedPin($id, "'.$candidate['fingerprint'].'"); '
                     .'if ($pin !== "") { IPS_SetProperty($id, "KeyPin", $pin); IPS_ApplyChanges($id); echo UTSC_Sites($id); } '
                     .'else { echo "Zertifikat erneut prüfen."; }'
@@ -131,7 +134,7 @@ class UTSController extends IPSModule
             }
             return $reply['error'];
         }
-        $names = array_column($reply['data'], 'name');
+        $this->SetBuffer('Candidate', '');
         $options = [];
         foreach ($reply['data'] as $site) {
             if (isset($site['name'])) {
@@ -140,18 +143,25 @@ class UTSController extends IPSModule
         }
         $this->SetBuffer('Sites', json_encode($options));
         $this->ReloadForm();
-        return implode(', ', $names) . (in_array($this->ReadPropertyString('Site'), $names, true)
-            ? ' – Standort gefunden' : ' – Standortkürzel prüfen');
+        if (!$options) {
+            return 'Angemeldet, aber kein Standort sichtbar. Prüfe die Standortrechte des UniFi-Kontos.';
+        }
+        foreach ($options as $option) {
+            if ($option['value'] === $this->ReadPropertyString('Site')) {
+                return 'Verbunden mit '.$option['caption'].'.';
+            }
+        }
+        return 'Verbindung hergestellt. Wähle jetzt deinen Standort aus und speichere die Auswahl.';
     }
 
     public function ForwardData($JSONString)
     {
         if (!$this->configured()) {
-            return json_encode(['error' => 'Controller konfigurieren']);
+            return json_encode(['error' => 'Bitte Controller-Adresse, Benutzername, Passwort und Standort prüfen und speichern.']);
         }
         $lock = 'UTS.Controller.' . $this->InstanceID;
         if (!IPS_SemaphoreEnter($lock, 10000)) {
-            return json_encode(['error' => 'Controller beschäftigt']);
+            return json_encode(['error' => 'Der Controller ist beschäftigt. Versuche es gleich noch einmal.']);
         }
         try {
             $request = json_decode($JSONString, true);

@@ -87,6 +87,14 @@ foreach (glob(__DIR__.'/../*/module.json') as $file) {
     $modules[$class] = $m;
 }
 check(count(array_unique($ids)) === 9, 'GUID');
+$controller = clone $modules['UTSController'];
+$controllerForm = json_decode($controller->GetConfigurationForm(), true);
+check(array_column($controllerForm['elements'], 'name') === ['Host', 'User', 'Password', 'Site'], 'basic controller fields');
+$controller->buffers['Sites'] = json_encode([['caption'=>'Test', 'value'=>'default']]);
+$controller->props['Write'] = true;
+$controllerForm = json_decode($controller->GetConfigurationForm(), true);
+check(array_column($controllerForm['elements'], null, 'name')['Site']['type'] === 'Select', 'site selection');
+check(array_column($controllerForm['elements'], 'expanded') === [true, false], 'active permissions visible');
 $p = $modules['UTSPresence'];
 $simple = clone $p;
 $simple->responses['clients'] = ['data'=>[['mac'=>$mac, 'last_seen'=>time()]]];

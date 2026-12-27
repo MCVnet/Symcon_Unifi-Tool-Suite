@@ -2,7 +2,7 @@
 
 **Autor:** Matthias Vogel
 
-**0.1 · Build 5 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**0.1 · Build 6 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
@@ -13,8 +13,8 @@
    `https://github.com/MCVnet/Symcon_Unifi-Tool-Suite.git`
 
 2. Eine Instanz **UniFi Tool Suite – Controller** (UTS Controller) erstellen. Alternativ zuerst eine Funktionsinstanz anlegen und den automatisch verbundenen Splitter öffnen. Bei mehreren Controllern die Zuordnung der übergeordneten Instanz unbedingt prüfen.
-3. DNS-Namen oder IPv4-Adresse ohne Protokoll und Pfad eintragen. Das HTTPS-Zertifikat muss zum Namen passen und auf dem Symcon-Host vertrauenswürdig sein. Lokales Network-Konto mit Leserechten und Passwort hinterlegen. Für UniFi OS zunächst Port 443 verwenden. Für einen klassischen Network-Server „Klassischer Network Controller“ wählen und dessen HTTPS-Port eintragen, häufig 8443.
-4. Standortkürzel zunächst auf `default` belassen, speichern und **Verbinden und Standorte laden** drücken. Das passende Kürzel aus der Liste wählen und speichern. Für einen zweiten Standort einen weiteren Controller anlegen. Zeitlimit pro HTTP-Anfrage 2–20 Sekunden, Standard 8. Eine Anmeldung und mehrere Abfragen können zusammen länger dauern.
+3. DNS-Namen oder IPv4-Adresse ohne Protokoll und Pfad eintragen. Das HTTPS-Zertifikat muss zum Namen passen und auf dem Symcon-Host vertrauenswürdig sein. Lokales Network-Konto mit Leserechten und Passwort hinterlegen. Für UniFi OS zunächst Port 443 verwenden. Für einen klassischen Network-Server unter **Erweitert** die Option „Klassischen Network Server ohne UniFi OS verwenden“ wählen und dessen HTTPS-Port eintragen, häufig 8443.
+4. Standortkürzel zunächst auf `default` belassen, speichern und **Verbinden** drücken. Das passende Kürzel aus der Liste wählen und speichern. Für einen zweiten Standort einen weiteren Controller anlegen. Zeitlimit pro HTTP-Anfrage 2–20 Sekunden, Standard 8. Eine Anmeldung und mehrere Abfragen können zusammen länger dauern.
 5. Die gewünschte Funktionsinstanz hinzufügen. Einstellungen speichern, **Geräte laden** drücken und in der Liste eine Zeile mit Bezeichnung und MAC ergänzen. Alternativ **MAC manuell eingeben** wählen, etwa für einen gerade abwesenden Client. Schreibweise `02:00:00:00:00:01` (synthetisch). Vor einem Neuladen des Formulars Änderungen speichern.
 6. Speichern und **Jetzt aktualisieren** drücken. Bei Anwesenheit den Gerätestatus prüfen, sonst „Letzte erfolgreiche Abfrage“ (`Updated`). Standardintervall 60 Sekunden (Anwesenheit 15 Sekunden), 0 für manuell, sonst 10–86400 Sekunden. Bei mehreren Instanzen und großen Netzen längere Intervalle wählen. Jede Instanz fragt separat ab, die Sitzung ist gemeinsam.
 
@@ -54,7 +54,7 @@ Bei vorhandenen Instanzen bleiben gespeicherte Intervalle erhalten. Neue Instanz
 
 ## Steuerung und Skripte
 
-Beide Schreibfreigaben sind anfangs aus. Für Sperren und PoE die erste, für Portweiterleitungen die zweite Freigabe am Controller einschalten. Das lokale Konto benötigt zusätzlich Änderungsrechte für die jeweilige Funktion im gewählten Standort. Die Rollen hängen von der installierten Network-Version ab. Möglichst geringe Rechte vergeben und den Zugriff auf Instanzen, Skripte, Backups und Visualisierungen beschränken. Das Passwortfeld maskiert die Eingabe. Ein Administrator mit Konfigurationszugriff kann die Property auslesen. Sitzungscookies und CSRF-Werte bleiben im Instanzpuffer. Die Suite schreibt keine Anmeldedaten oder Rohantworten ins Log.
+Unter **Berechtigungen** sind beide Schreibfreigaben anfangs aus. Für Sperren und PoE die erste, für Portweiterleitungen die zweite Freigabe am Controller einschalten. Das lokale Konto benötigt zusätzlich Änderungsrechte für die jeweilige Funktion im gewählten Standort. Die Rollen hängen von der installierten Network-Version ab. Möglichst geringe Rechte vergeben und den Zugriff auf Instanzen, Skripte, Backups und Visualisierungen beschränken. Das Passwortfeld maskiert die Eingabe. Ein Administrator mit Konfigurationszugriff kann die Property auslesen. Sitzungscookies und CSRF-Werte bleiben im Instanzpuffer. Die Suite schreibt keine Anmeldedaten oder Rohantworten ins Log.
 
 Nur für bewusst ausgewählte Testgeräte verwenden. Eine Sperre kann den eigenen Verwaltungszugang unterbrechen. Ein PoE-Zyklus schaltet die Versorgung kurz aus. Keine Uplinks, kritischen Geräte oder produktiven Ports zum Testen verwenden. Eine aktivierte Weiterleitung kann einen Dienst aus dem Internet erreichbar machen.
 
@@ -78,8 +78,8 @@ Alle Funktionsinstanzen bieten `<Präfix>_Refresh(InstanzID)` mit booleschem Erg
 
 Wenn möglich einen passenden DNS-Namen und eine vertrauenswürdige Zertifikatskette verwenden. Alternativ lässt sich der öffentliche Schlüssel des Controllers fest hinterlegen.
 
-1. Einstellungen speichern und **Verbinden und Standorte laden** wählen. Bei cURL 60 ohne hinterlegten Pin erscheint der Fingerabdruck automatisch.
-2. Fingerabdruck unabhängig mit einer vertrauenswürdigen Kopie vergleichen. Nur bei Übereinstimmung **Fingerabdruck geprüft – speichern und verbinden** wählen. Damit wird der Pin direkt gespeichert und die Verbindung erneut geprüft. Bei Unsicherheit abbrechen.
+1. Einstellungen speichern und **Verbinden** wählen. Bei cURL 60 ohne hinterlegten Pin erscheint der Fingerabdruck automatisch.
+2. Fingerabdruck unabhängig mit einer vertrauenswürdigen Kopie vergleichen. Nur bei Übereinstimmung **Fingerabdruck stimmt überein – verbinden** wählen. Damit wird der Pin direkt gespeichert und die Verbindung erneut geprüft. Bei Unsicherheit abbrechen.
 
 Der [cURL-Schlüsselabgleich](https://curl.se/libcurl/c/CURLOPT_PINNEDPUBLICKEY.html) ersetzt bei gesetztem Pin die Prüfung von Zertifikatskette, Gültigkeitszeitraum und Hostnamen. Ein anderer Schlüssel wird abgewiesen. Bei Schlüsselwechsel erneut unabhängig prüfen. Ein leeres Feld stellt die normale TLS-Prüfung wieder her.
 
