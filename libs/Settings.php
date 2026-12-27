@@ -227,7 +227,7 @@ trait UTSSettings
                 array_pop($actions);
             }
         }
-        $actions[] = UTSForm::footer();
+        $actions = UTSForm::actions($actions);
         return json_encode(['elements' => $elements, 'actions' => $actions, 'status' => [
             ['code' => 200, 'icon' => 'error', 'caption' => 'Geräteliste, MAC oder Port prüfen'],
             ['code' => 201, 'icon' => 'error', 'caption' => 'Abruf fehlgeschlagen – Meldungen prüfen']

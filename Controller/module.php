@@ -67,7 +67,7 @@ class UTSController extends IPSModule
                     .'else { echo "Zertifikat erneut prüfen."; }'
             ];
         }
-        $form['actions'][] = UTSForm::footer();
+        $form['actions'] = UTSForm::actions($form['actions']);
         return json_encode($form);
     }
 

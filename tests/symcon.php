@@ -14,8 +14,13 @@ foreach (glob(__DIR__.'/../*/module.json') as $file) {
         throw new Exception('Fehlender Controller');
     }
     $form = json_decode(IPS_GetConfigurationForm($instance), true, 512, JSON_THROW_ON_ERROR);
-    $footer = end($form['actions']);
-    [$author, $button] = $footer['items'];
+    $author = array_pop($form['actions']);
+    $row = array_pop($form['actions']);
+    if ($author['type'] !== 'Label' || $row['type'] !== 'RowLayout' || count($row['items']) < 2
+        || array_unique(array_column($row['items'], 'type')) !== ['Button']) {
+        throw new Exception('Anordnung der Buttons und Autorenzeile prüfen');
+    }
+    $button = end($row['items']);
     if ($author['caption'] !== 'Autor: Matthias Vogel' || $button['type'] !== 'Button'
         || !$button['link'] || !str_contains($button['caption'], '📖')
         || $button['onClick'] !== 'echo "https://github.com/MCVnet/Symcon_Unifi-Tool-Suite/blob/main/README.md";') {

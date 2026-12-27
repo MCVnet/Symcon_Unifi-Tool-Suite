@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1 – Build 9
+
+Der Link zur GitHub-Dokumentation steht neben den Aktionsbuttons. Der Autor steht in einer eigenen Zeile darunter.
+
 ## 0.1 – Build 8
 
 Alle acht Instanzformulare zeigen den Autor und einen Button mit Buchsymbol zur GitHub-Dokumentation.
