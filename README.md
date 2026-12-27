@@ -6,6 +6,14 @@
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Symcon-Prüfung](docs/Symcon.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
+**[Installation](#installation) · [Screenshots aller Module](#rundgang-durch-die-acht-module) · [WAN-Variablen](#internet-mit-wan-1-und-wan-2) · [PHP-Beispiele](#steuerung-und-skripte) · [Fehlerbehebung](#fehlerbehebung)**
+
+Mit der UniFi Tool Suite kannst du in IP-Symcon beispielsweise die Anwesenheit über Smartphones erkennen, den zweiten Internetanschluss überwachen oder einen PoE-Verbraucher neu starten. Eine gemeinsame Controller-Instanz verwaltet die Anmeldung. Du legst nur die Funktionsinstanzen an, die du brauchst.
+
+[![Vorschau der Anwesenheitserkennung mit zwei Beispielgeräten](docs/screenshots/Presence.png)](#2-anwesenheit-erkennen)
+
+*Formularvorschau mit Beispieldaten. Der [Rundgang](#rundgang-durch-die-acht-module) zeigt alle acht Instanzen.*
+
 ## Installation
 
 1. In der IP-Symcon-Verwaltungskonsole **Kerninstanzen → Modulverwaltung (Module Control)** öffnen. Als Git-Repository hinzufügen und den Zweig `main` wählen.
@@ -36,6 +44,88 @@ Zielplattform ist IP-Symcon ab 7.2 mit PHP 8 und cURL. Die Mindestversion ist ei
 Geräte-Idents beginnen mit M und der kleingeschriebenen MAC ohne Doppelpunkte, bei PoE zusätzlich P und Portnummer, dann Unterstrich. Beispiel `M020000000001_Online`. Beim Entfernen eines Gerätes aus einer gültigen Liste löscht die Suite nur Variablen, die sie ab Build 7 selbst angelegt und anhand ihrer Objekt-ID erfasst hat. Ältere Variablen bleiben erhalten und können nach dem Entfernen des Gerätes veraltete Werte anzeigen. Vorher betroffene Ereignisse und Archivierung prüfen. Für eine Pause das Intervall auf 0 setzen.
 
 Messwerte entstehen erst bei verfügbaren Daten. Fehlende, abgewählte und veraltete Detailwerte behalten ihren letzten Stand. Bei Wechsel zwischen LAN und WLAN können deshalb alte Funkwerte sichtbar bleiben. Immer `Updated`, Instanzstatus und `Online` bzw. `Known` mit auswerten. Ein nicht erreichbarer Controller ist keine Abwesenheitsmeldung. Nach einem Neustart kann die Abwesenheitsfrist neu beginnen. Private wechselnde WLAN-Adressen und schlafende Geräte können die Erkennung verfälschen.
+
+## Rundgang durch die acht Module
+
+Die folgenden **Screenshots zeigen eine lokale Formularvorschau mit erfundenen Beispieldaten**. Sie basieren auf den Konfigurationsformularen von Build 10. Die Darstellung in der IP-Symcon-Konsole kann je nach Version und Fenstergröße abweichen.
+
+### 1. Controller einrichten
+
+![Controller mit lokaler Anmeldung, Standort und eingeklappten Berechtigungen](docs/screenshots/Controller.png)
+
+Der Controller stellt die Verbindung für alle untergeordneten Instanzen her. Für die Anwesenheit, die Messwerte und die Geräteüberwachung reichen Leserechte. Lass **Berechtigungen** für den ersten Test geschlossen und die Schreibfreigaben ausgeschaltet.
+
+1. Ersetze die Beispieladresse durch den Namen oder die IPv4-Adresse deiner Konsole. Trage den Port separat unter **Erweitert** ein.
+2. Speichere die lokalen Zugangsdaten und klicke auf **Verbinden**. Bei einem unbekannten Zertifikat folge der [Anleitung zum Fingerabdruck](#lokale-zertifikate-bei-curl-60).
+3. Prüfe den zurückgemeldeten Standort. Ist ein anderer Standort ausgewählt, ändere die Auswahl und speichere sie. Prüfe danach erneut die Verbindung.
+
+Bei mehreren Standorten lohnt es sich, die Controller-Instanzen nach dem Standort zu benennen. Kontrolliere vor allem bei Schreibaktionen, welcher Controller der jeweiligen Instanz zugeordnet ist.
+
+### 2. Anwesenheit erkennen
+
+[Formularvorschau der Anwesenheit in voller Größe](docs/screenshots/Presence.png)
+
+Im Beispiel werden die Smartphones von Alex und Kim überwacht. Nach **Geräte laden** legst du pro Telefon eine Zeile an und wählst die MAC-Adresse aus. Als Bezeichnung genügt der Vorname. Die Variable übernimmt diesen Namen.
+
+Zum Testen WLAN auf einem Telefon ausschalten und prüfen, wann der Client in UniFi verschwindet. Erst dann beginnt die Verzögerung. Beim Wiederverbinden genügt die nächste erfolgreiche Erkennung. Unter [Anwesenheit](#anwesenheit) findest du Hinweise zu Zeitverhalten und Diagnose.
+
+### 3. Internetanschlüsse vergleichen
+
+![Internetformular mit Systemdaten, WAN 1, WAN 2 und Speedtest](docs/screenshots/Internet.png)
+
+Für einen Hauptanschluss mit Ausfallsicherung aktiviere **WAN 1** und **WAN 2**. Lass die Liste der Variablen-Idents beim ersten Abruf leer. So siehst du, welche Angaben dein Gateway tatsächlich liefert. Mit dem Filter `WAN1_isp_name,WAN2_isp_name,WAN1_status,WAN2_status` kannst du die Aktualisierung später auf Anbieter und Internetstatus beschränken.
+
+Ein aktiver Link zum Modem kann auch bei einem Internetausfall bestehen. Prüfe deshalb den Internetstatus des Anschlusses und den Zeitpunkt der letzten Messung. Die [WAN-Tabelle](#internet-mit-wan-1-und-wan-2) ordnet die Variablen beiden Leitungen zu.
+
+### 4. Gateway, Switch oder Access Point überwachen
+
+![Netzwerkgerät mit auswählbaren Gruppen für Systemlast, Temperatur, Leistung und WAN](docs/screenshots/Device.png)
+
+Lege pro Infrastrukturgerät eine Instanz an. **Basisdaten** ist ein guter Einstieg für Modell, Firmware und Laufzeit. Ergänze die Gruppen je nach Gerät.
+
+| Gerät | Sinnvolle Auswahl | Beispiel für die Auswertung |
+|---|---|---|
+| Gateway | Basisdaten, CPU und Speicher, WAN-Zähler | Nehmen die Empfangsfehler am WAN-Port zu? |
+| PoE-Switch | Basisdaten, Temperatur und Lüfter, Leistung | Wie viel Leistung beziehen die angeschlossenen Geräte insgesamt? |
+| Access Point | Basisdaten, CPU und Speicher | Wie viele Clients sind verbunden? |
+
+Bleibt eine Gruppe leer, prüfe zuerst, ob das Modell den jeweiligen Sensor besitzt und Network den Wert meldet.
+
+### 5. Ein Endgerät untersuchen
+
+![Einzelüberwachung eines Notebooks mit drei Messwertgruppen](docs/screenshots/Client.png)
+
+Wähle genau einen Client, etwa ein Notebook. **Netzwerk** liefert unter anderem IP-Adresse und Hostname. **Verbindung** zeigt bei WLAN beispielsweise Access Point, Kanal und Signalstärke, bei LAN gegebenenfalls Switch und Port. **Datenverkehr** ergänzt Zähler für gesendete und empfangene Bytes und Pakete.
+
+Für die Fehlersuche zuerst den Online-Status prüfen. Beim Wechsel auf LAN können zuletzt gemeldete WLAN-Werte erhalten bleiben. Die Byte-Zähler zeigen Datenmengen. Für eine Übertragungsrate brauchst du die Differenz zwischen zwei Messzeitpunkten.
+
+### 6. Mehrere Endgeräte zusammenfassen
+
+![Gemeinsame Clientliste für Notebook und Drucker](docs/screenshots/Clients.png)
+
+Eine gemeinsame Instanz eignet sich für Geräte mit identischem Abfrageintervall und denselben Messwertgruppen. Notebook und Drucker erhalten eigene Variablen, die Clientliste wird pro Zyklus einmal abgefragt. Für reine Erreichbarkeit kannst du alle drei Detailgruppen deaktivieren. Wenn du eine verzögerte Abmeldung benötigst, verwende die Anwesenheitsinstanz.
+
+### 7. Netzwerkzugang steuern
+
+![Netzwerkzugang mit zwei getrennt steuerbaren Testgeräten](docs/screenshots/Access.png)
+
+Wähle nur die Geräte aus, die über die Visualisierung steuerbar sein sollen. Aktiviere am zugehörigen Controller unter **Berechtigungen** die Freigabe für Gerätesperren und PoE. Diese Freigabe gilt gemeinsam für beide Funktionen.
+
+| Zugang erlaubt | Sperrstatus bekannt | Bedeutung |
+|---|---|---|
+| Ein | Ja | Der Controller meldet das Gerät als freigegeben. |
+| Aus | Ja | Der Controller meldet eine Sperre. |
+| Ein oder Aus | Nein | Der letzte Schaltwert ist unbestätigt. Prüfe den Status in UniFi. |
+
+Teste die Funktion mit einem separaten Endgerät. Halte einen unabhängigen Verwaltungszugang bereit, damit du die Sperre jederzeit zurücknehmen kannst.
+
+### 8. PoE-Port neu starten
+
+![PoE-Konfiguration für die einzelnen Ports 3 und 4 desselben Switches](docs/screenshots/PoE.png)
+
+Verwende die MAC-Adresse des **Switches**. Im Beispiel werden nur Port 3 und Port 4 steuerbar. Dazu stehen zwei Zeilen mit derselben Switch-MAC und unterschiedlichen Portnummern in der Liste. Für alle Ports von 1 bis 4 genügt stattdessen eine Zeile mit Port 4 und aktiviertem **1 bis Port**.
+
+Der Schalter **PoE neu starten** unterbricht kurz die Stromversorgung. Er springt nach Annahme des Befehls zurück. Prüfe anschließend am Gerät, ob es wieder erreichbar ist. Verwende den Test nur an einem unkritischen PoE-Verbraucher.
 
 ## Internet mit WAN 1 und WAN 2
 
