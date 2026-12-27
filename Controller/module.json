@@ -6,7 +6,7 @@
     "aliases": [
         "UniFi Tool Suite – Controller"
     ],
-    "url": "https://github.com/MCVnet/UniFi-Tool-Suite",
+    "url": "https://github.com/MCVnet/Symcon_Unifi-Tool-Suite",
     "parentRequirements": [],
     "childRequirements": [
         "{70FD342D-EE0F-47F1-A781-44E1427FDBC4}"

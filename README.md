@@ -8,7 +8,7 @@
 
 1. In der IP-Symcon-Verwaltungskonsole **Kerninstanzen → Modulverwaltung (Module Control)** öffnen. Als Git-Repository hinzufügen und den Zweig `main` wählen.
 
-   `https://github.com/MCVnet/UniFi-Tool-Suite.git`
+   `https://github.com/MCVnet/Symcon_Unifi-Tool-Suite.git`
 
 2. Eine Instanz **UniFi Tool Suite – Controller** (UTS Controller) erstellen. Alternativ zuerst eine Funktionsinstanz anlegen und den automatisch verbundenen Splitter öffnen. Bei mehreren Controllern die Zuordnung der übergeordneten Instanz unbedingt prüfen.
 3. DNS-Namen oder IPv4-Adresse ohne Protokoll und Pfad eintragen. Das HTTPS-Zertifikat muss zum Namen passen und auf dem Symcon-Host vertrauenswürdig sein. Lokales Network-Konto mit Leserechten und Passwort hinterlegen. Für UniFi OS zunächst Port 443 verwenden. Für einen klassischen Network-Server „Klassischer Network Controller“ wählen und dessen HTTPS-Port eintragen, häufig 8443.
