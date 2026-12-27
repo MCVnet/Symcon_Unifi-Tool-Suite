@@ -2,7 +2,7 @@
     "id": "{F948AE0E-9031-48A0-8E88-6801761B6FD8}",
     "name": "UTS Presence",
     "type": 3,
-    "vendor": "MCVnet",
+    "vendor": "Matthias Vogel",
     "aliases": [
         "UniFi Tool Suite – Anwesenheit"
     ],

@@ -2,7 +2,7 @@
     "id": "{25C7E6D4-F700-47A9-98D2-618E2BB1824A}",
     "name": "UTS Access",
     "type": 3,
-    "vendor": "MCVnet",
+    "vendor": "Matthias Vogel",
     "aliases": [
         "UniFi Tool Suite – Netzwerkzugang"
     ],

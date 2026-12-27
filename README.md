@@ -1,5 +1,7 @@
 # UniFi Tool Suite für IP-Symcon
 
+**Autor:** Matthias Vogel
+
 **0.1 · Build 1 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)

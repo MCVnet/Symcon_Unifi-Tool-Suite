@@ -2,7 +2,7 @@
     "id": "{06C18DD1-A222-4115-BD5D-6178AE220514}",
     "name": "UTS Device",
     "type": 3,
-    "vendor": "MCVnet",
+    "vendor": "Matthias Vogel",
     "aliases": [
         "UniFi Tool Suite – Netzwerkgerät"
     ],

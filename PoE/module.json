@@ -2,7 +2,7 @@
     "id": "{E5DB2AF5-F498-4B64-A99C-7E0BCEC0B6E1}",
     "name": "UTS PoE",
     "type": 3,
-    "vendor": "MCVnet",
+    "vendor": "Matthias Vogel",
     "aliases": [
         "UniFi Tool Suite – PoE"
     ],

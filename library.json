@@ -1,7 +1,7 @@
 {
     "id": "{03993C25-B009-4061-8D1A-38285EB16ED6}",
     "name": "UniFi Tool Suite",
-    "author": "MCVnet",
+    "author": "Matthias Vogel",
     "url": "https://github.com/MCVnet/Symcon_Unifi-Tool-Suite",
     "compatibility": {
         "version": "7.2"
