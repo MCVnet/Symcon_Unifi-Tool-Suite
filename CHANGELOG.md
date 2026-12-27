@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.1 – Build 10
+
+UTS Internet zeigt Anbieter, Organisation, Internetstatus, Link und die letzte zuordenbare Geschwindigkeitsmessung getrennt für WAN 1 und WAN 2. Bestehende allgemeine Variablen bleiben erhalten.
+
 ## 0.1 – Build 9
 
 Der Link zur GitHub-Dokumentation steht neben den Aktionsbuttons. Der Autor steht in einer eigenen Zeile darunter.

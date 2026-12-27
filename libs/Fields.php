@@ -35,9 +35,12 @@ trait UTSFields
         if ($this->option('System')) {
             $this->fields('', '', $system, 'version:s:Network-Version|previous_version:s:Vorversion|update_available:b:Update verfügbar|update_downloaded:b:Update geladen|uptime:i:Laufzeit (s)|ubnt_device_type:s:Gerätetyp|udm_version:s:UDM-Version');
         }
-        foreach ([1, 2] as $n) {
-            if ($this->option('WAN'.$n)) {
-                $this->fields('WAN'.$n.'_', 'WAN '.$n.' · ', ['ip' => $system['ip_addrs'][$n - 1] ?? null], 'ip:s:IP-Adresse');
+        $ports = [];
+        if ($this->option('WAN1') || $this->option('WAN2')) {
+            try {
+                $ports = $this->query('wanDetails', ['speed' => $this->option('Speed')]);
+            } catch (RuntimeException $e) {
+                $this->SendDebug('UniFi', 'Gateway-Details fehlen. Standortdaten werden weiter ausgewertet.', 0);
             }
         }
         foreach ($health as $h) {
@@ -51,10 +54,24 @@ trait UTSFields
                 $this->fields('', '', $h, 'xput_up:f:Upload (Mbit/s)|xput_down:f:Download (Mbit/s)|speedtest_lastrun:t:Letzter Speedtest');
             }
             foreach (['WAN' => 1, 'WAN2' => 2] as $key => $n) {
-                if ($this->option('WAN'.$n)) {
-                    $stats = $h['uptime_stats'][$key] ?? $h['uptime_stats']['WAN'.$n] ?? [];
-                    $this->fields('WAN'.$n.'_', 'WAN '.$n.' · ', $stats, 'availability:f:Verfügbarkeit (%)|latency_average:f:Mittlere Latenz (ms)|time_period:i:Zeitraum (s)');
+                $stats = $h['uptime_stats'][$key] ?? $h['uptime_stats']['WAN'.$n] ?? [];
+                $ports[$n] ??= [];
+                if (is_array($stats)) {
+                    $ports[$n] += $stats;
                 }
+            }
+        }
+        foreach ([1, 2] as $n) {
+            if (!$this->option('WAN'.$n)) {
+                continue;
+            }
+            $row = $ports[$n] ?? [];
+            $row['ip'] ??= $system['ip_addrs'][$n - 1] ?? null;
+            $id = 'WAN'.$n.'_';
+            $label = 'WAN '.$n.' · ';
+            $this->fields($id, $label, $row, 'ip:s:IP-Adresse|isp_name:s:Anbieter|isp_organization:s:Organisation|status:s:Internetstatus|up:b:Link aktiv|speed:i:Linkgeschwindigkeit (Mbit/s)|availability:f:Verfügbarkeit (%)|latency_average:f:Mittlere Latenz (ms)|time_period:i:Zeitraum (s)');
+            if ($this->option('Speed')) {
+                $this->fields($id, $label, $row, 'xput_up:f:Upload (Mbit/s)|xput_down:f:Download (Mbit/s)|speedtest_lastrun:t:Letzter Speedtest');
             }
         }
     }

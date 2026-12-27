@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/Wan.php';
+
 final class UTSFailure extends RuntimeException
 {
 }
@@ -13,6 +15,18 @@ trait UTSNetwork
             'users' => $base.'stat/alluser', 'system' => $base.'stat/sysinfo', 'health' => $base.'stat/health',
             'rules' => $base.'rest/portforward'];
         $op = $r['op'] ?? '';
+        if ($op === 'wanDetails') {
+            $devices = $this->request($reads['devices']);
+            $history = [];
+            if (($r['speed'] ?? false) && !$this->ReadPropertyBoolean('Legacy')) {
+                try {
+                    $history = $this->request('/v2/api/site/'.$this->ReadPropertyString('Site').'/speedtest');
+                } catch (UTSFailure $e) {
+                    $this->SendDebug('UniFi', 'Kein separater Speedtest-Verlauf verfügbar.', 0);
+                }
+            }
+            return UTSWan::collect($devices, $history);
+        }
         if (isset($reads[$op])) {
             if ($op === 'health') {
                 try {
@@ -108,6 +122,10 @@ trait UTSNetwork
                 continue;
             }
             $this->SetBuffer('Session', json_encode($session));
+            if (str_starts_with($path, '/v2/') && $code === 200 && is_array($reply['data'] ?? null)
+                && ($reply['meta']['rc'] ?? 'ok') === 'ok') {
+                return $reply['data'];
+            }
             if ($code < 200 || $code >= 300 || ($reply['meta']['rc'] ?? '') !== 'ok' || !is_array($reply['data'] ?? null)) {
                 throw new UTSFailure('Network-API abgelehnt oder inkompatibel (HTTP '.$code.') – Standort und Rechte prüfen', $code);
             }

@@ -2,7 +2,7 @@
 
 **Autor:** Matthias Vogel
 
-**0.1 · Build 9 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**0.1 · Build 10 · öffentliche Testversion** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Symcon-Prüfung](docs/Symcon.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
@@ -36,6 +36,23 @@ Zielplattform ist IP-Symcon ab 7.2 mit PHP 8 und cURL. Die Mindestversion ist ei
 Geräte-Idents beginnen mit M und der kleingeschriebenen MAC ohne Doppelpunkte, bei PoE zusätzlich P und Portnummer, dann Unterstrich. Beispiel `M020000000001_Online`. Beim Entfernen eines Gerätes aus einer gültigen Liste löscht die Suite nur Variablen, die sie ab Build 7 selbst angelegt und anhand ihrer Objekt-ID erfasst hat. Ältere Variablen bleiben erhalten und können nach dem Entfernen des Gerätes veraltete Werte anzeigen. Vorher betroffene Ereignisse und Archivierung prüfen. Für eine Pause das Intervall auf 0 setzen.
 
 Messwerte entstehen erst bei verfügbaren Daten. Fehlende, abgewählte und veraltete Detailwerte behalten ihren letzten Stand. Bei Wechsel zwischen LAN und WLAN können deshalb alte Funkwerte sichtbar bleiben. Immer `Updated`, Instanzstatus und `Online` bzw. `Known` mit auswerten. Ein nicht erreichbarer Controller ist keine Abwesenheitsmeldung. Nach einem Neustart kann die Abwesenheitsfrist neu beginnen. Private wechselnde WLAN-Adressen und schlafende Geräte können die Erkennung verfälschen.
+
+## Internet mit WAN 1 und WAN 2
+
+In **UTS Internet** die gewünschten WAN-Anschlüsse und für Messwerte zusätzlich **Speedtest** aktivieren. Das Feld „Nur diese Variablen-Idents“ leer lassen oder die gewünschten Idents ergänzen. Speichern und **Jetzt aktualisieren** wählen.
+
+| Wert | WAN 1 | WAN 2 |
+|---|---|---|
+| Anbieter | WAN1_isp_name | WAN2_isp_name |
+| Organisation | WAN1_isp_organization | WAN2_isp_organization |
+| Internetstatus | WAN1_status | WAN2_status |
+| Physischer Link | WAN1_up | WAN2_up |
+| Linkgeschwindigkeit (Mbit/s) | WAN1_speed | WAN2_speed |
+| Speedtest Download | WAN1_xput_down | WAN2_xput_down |
+| Speedtest Upload | WAN1_xput_up | WAN2_xput_up |
+| Messzeitpunkt | WAN1_speedtest_lastrun | WAN2_speedtest_lastrun |
+
+Die Linkgeschwindigkeit beschreibt die Verbindung zum Modem. Der tatsächliche Internetdurchsatz stammt aus dem letzten zuordenbaren Speedtest. Die Suite startet keine Tests. Bei fehlenden Angaben bleiben frühere Werte erhalten. Die allgemeinen Anbieter- und Speedtest-Variablen bleiben unabhängig davon bestehen. Für die neuen Daten braucht das lokale Konto Leserechte auf Gateway und gegebenenfalls Speedtest-Verlauf.
 
 ## Anwesenheit
 

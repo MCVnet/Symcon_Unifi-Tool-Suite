@@ -23,7 +23,7 @@ Gemeinsame Eigenschaften der Referenz sind Server, Port, lokaler Benutzer, Passw
 
 Laufzeiten werden in Sekunden, Zeitpunkte als Unix-Zeit mit Symcon-Profil und Datenmengen als Byte ausgegeben. Die Referenz verwendet teilweise Stunden, Startzeitpunkte oder MB. Die Variablen werden direkt an den Instanzen angelegt. Gemeinsame Profile sind ~Presence, ~Switch, ~UnixTimestamp und ~Intensity.100.
 
-**Internet-Idents** — version, previous_version, update_available, update_downloaded, uptime, ubnt_device_type, udm_version, gw_version, wan_ip, isp_name, isp_organization, xput_up, xput_down, speedtest_lastrun. Präfixe WAN1_ und WAN2_ mit ip, availability, latency_average, time_period. Präfixe wan_ und www_ mit status, latency und drops. Angaben zu Einheiten und Zeitstempeln sind am realen Controller zu vergleichen.
+**Internet-Idents** — version, previous_version, update_available, update_downloaded, uptime, ubnt_device_type, udm_version, gw_version, wan_ip, isp_name, isp_organization, xput_up, xput_down, speedtest_lastrun. Präfixe WAN1_ und WAN2_ mit ip, availability, latency_average, time_period, isp_name, isp_organization, status, up, speed, xput_up, xput_down und speedtest_lastrun. Präfixe wan_ und www_ mit status, latency und drops. Angaben zu Einheiten und Zeitstempeln sind am realen Controller zu vergleichen.
 
 ## Lokale Schnittstellen
 
@@ -34,9 +34,13 @@ Diese Version nutzt ausschließlich die **inoffizielle lokale Network-Webschnitt
 | Pfad | Zweck |
 |---|---|
 | stat/sta, stat/alluser | Aktive Clients, bekannte Clients einschließlich Sperrstatus |
-| stat/device | Infrastruktur und Porttabelle |
+| stat/device | Infrastruktur, Porttabelle und WAN-Daten des Gateways |
 | stat/sysinfo, stat/health | System und Internet, bei leerer Health-Antwort oder HTTP 404 zusätzlich /api/stat/sites nach Standortkürzel |
 | cmd/stamgr, cmd/devmgr | POST block-sta, unblock-sta und power-cycle |
 | rest/portforward | GET Liste und PUT auf vorhandene Regel-ID |
 
 Die Referenz nennt unter anderem Cloud Key der ersten und zweiten Generation sowie Dream Machine. Dies sind Hinweise für die Auswahl des Anmeldemodus. Die Suite hat diese Geräte bisher nicht im Labor geprüft. Bei Updates können sich interne Pfade, Rechte und Feldnamen ändern.
+
+### Anschlussbezogene Auswertung ab Build 10
+
+Bei einem eindeutig erkannten Gateway werden wan1 und wan2 sowie geo_info, active_geo_info, last_geo_info und last_wan_status ausgewertet. Für IP-Adressen hat die Schnittstelle Vorrang vor ip_addrs. Die Zuordnung WAN bzw. WAN1 und WAN2 wird getrennt behandelt. Bei UniFi OS liest die Suite zusätzlich GET /proxy/network/v2/api/site/{Standort}/speedtest, wenn Speedtest aktiv ist. Pro Anschluss zählt die jüngste vollständige Messung. Ohne Verlauf kann ein über source_interface zuordenbarer Gateway-Test genutzt werden. Die Datenformate wurden mit [öffentlichen Beispielen der Network-Schnittstelle](https://github.com/holdestmade/Unifi-WAN/tree/main/tests_ha) abgeglichen. Der Zugriff per lokaler Sitzung und die Feldbelegung müssen am eigenen Gateway geprüft werden.

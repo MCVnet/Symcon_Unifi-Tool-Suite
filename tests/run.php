@@ -220,4 +220,42 @@ try {
 } catch (InvalidArgumentException $expected) {
     check(true, 'invalid switch rejected');
 }
+$gateway = [
+    'wan1'=>['ifname'=>'eth8','ip'=>'192.0.2.1','speed'=>1000,'up'=>true],
+    'wan2'=>['ifname'=>'eth9','ip'=>'198.51.100.1','speed'=>2500,'up'=>true],
+    'geo_info'=>['WAN'=>['isp_name'=>'A','isp_organization'=>'Org A'], 'WAN2'=>['isp_name'=>'B']],
+    'last_geo_info'=>['WAN2'=>['isp_organization'=>'Org B']],
+    'last_wan_status'=>['WAN'=>'online','WAN2'=>'offline'],
+    'speedtest-status'=>['source_interface'=>'if!eth9','rundate'=>1700000000,'xput_download'=>42,'xput_upload'=>9]
+];
+$history = [
+    ['wan_networkgroup'=>'WAN2','time'=>1700000200000,'download_mbps'=>250,'upload_mbps'=>30],
+    ['wan_networkgroup'=>'WAN','time'=>1700000100000,'download_mbps'=>100,'upload_mbps'=>20],
+    ['wan_networkgroup'=>'WAN2','time'=>1699999999000,'download_mbps'=>7,'upload_mbps'=>2]
+];
+$f->props['Legacy'] = false;
+$f->ApplyChanges();
+$deviceReply = [200,['meta'=>['rc'=>'ok'],'data'=>[$gateway]]];
+$f->sequence = [$ok,$deviceReply,[200,['data'=>$history]]];
+$details = $send('wanDetails',['speed'=>true]);
+check(end($f->calls)[0] === '/proxy/network/v2/api/site/default/speedtest','speedtest path');
+$internet = $modules['UTSInternet'];
+$internet->responses['wanDetails'] = $details;
+$internet->responses['health']['data'][0]['isp_name'] = 'Global';
+check($internet->Refresh() && $internet->values['WAN1_isp_name']==='A' && $internet->values['WAN2_isp_name']==='B','providers');
+check($internet->values['isp_name']==='Global' && $internet->values['WAN2_isp_organization']==='Org B','organization');
+check($internet->values['WAN1_status']==='online' && $internet->values['WAN2_status']==='offline' && $internet->values['WAN2_up'],'link independent of internet');
+check($internet->values['WAN1_speed']===1000 && $internet->values['WAN2_speed']===2500,'link speeds');
+check($internet->values['WAN2_xput_down']===250.0 && $internet->values['WAN1_xput_up']===20.0 && $internet->values['WAN2_speedtest_lastrun']===1700000200,'latest grouped tests');
+$f->sequence = [$deviceReply,[404,null]];
+$fallback = $send('wanDetails',['speed'=>true])['data'];
+check($fallback[2]['xput_down']===42 && !isset($fallback[1]['xput_down']),'interface fallback');
+$gateway['speedtest-status']['source_interface'] = 'unknown';
+unset($gateway['geo_info']['WAN2']);
+$missing = UTSWan::collect([$gateway], []);
+check(!isset($missing[2]['isp_name']) && !isset($missing[1]['xput_down']) && !isset($missing[2]['xput_down']),'no guessing');
+$internet->values = [];
+$internet->props['WAN2'] = false;
+$internet->props['Speed'] = false;
+check($internet->Refresh() && !isset($internet->values['WAN2_status']) && !isset($internet->values['WAN1_xput_up']),'WAN options');
 echo "$count Prüfungen erfolgreich\n";
