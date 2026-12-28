@@ -45,6 +45,17 @@ trait UTSNetwork
                         }
                     }
                 }
+            } elseif ($op === 'clients') {
+                try {
+                    $rows = $this->request($reads[$op]);
+                } catch (UTSFailure $e) {
+                    if (!in_array($e->getCode(), [200, 500, 502, 503, 504], true)) {
+                        throw $e;
+                    }
+                    $this->SendDebug('UniFi', 'Clientliste wird einmal erneut abgerufen (HTTP '.$e->getCode().').', 0);
+                    usleep(350000);
+                    $rows = $this->request($reads[$op]);
+                }
             } else {
                 $rows = $this->request($reads[$op]);
             }
@@ -126,8 +137,25 @@ trait UTSNetwork
                 && ($reply['meta']['rc'] ?? 'ok') === 'ok') {
                 return $reply['data'];
             }
-            if ($code < 200 || $code >= 300 || ($reply['meta']['rc'] ?? '') !== 'ok' || !is_array($reply['data'] ?? null)) {
-                throw new UTSFailure('Network-API abgelehnt oder inkompatibel (HTTP '.$code.') – Standort und Rechte prüfen', $code);
+            $context = str_ends_with($path, '/stat/sta') ? 'Clientliste' : 'Network-API';
+            if ($code < 200 || $code >= 300) {
+                $reason = match (true) {
+                    $code >= 500 => 'Serverfehler bei UniFi Network',
+                    $code === 403 => 'Zugriff verweigert. Berechtigungen prüfen',
+                    $code === 404 => 'Standort oder Schnittstelle nicht gefunden',
+                    $code === 429 => 'Zu viele Anfragen. Abfrageintervall erhöhen',
+                    default => 'Anfrage abgelehnt'
+                };
+                throw new UTSFailure($context.' – '.$reason.' (HTTP '.$code.')', $code);
+            }
+            if (($reply['meta']['rc'] ?? '') !== 'ok' || !is_array($reply['data'] ?? null)) {
+                $reason = match (true) {
+                    !is_array($reply) => 'Keine gültige JSON-Antwort',
+                    ($reply['meta']['rc'] ?? '') === 'error' => 'UniFi meldet einen API-Fehler',
+                    ($reply['meta']['rc'] ?? '') !== 'ok' => 'Erfolgsbestätigung fehlt',
+                    default => 'Datenliste fehlt oder ist ungültig'
+                };
+                throw new UTSFailure($context.' – '.$reason.' (HTTP '.$code.')', $code);
             }
             return $reply['data'];
         }
@@ -201,6 +229,15 @@ trait UTSNetwork
                 }
             }
         }
-        return [(int)curl_getinfo($curl, CURLINFO_HTTP_CODE), json_decode($raw, true)];
+        $reply = json_decode($raw, true);
+        // Associative decoding alone cannot distinguish an empty object from an empty list.
+        if (str_ends_with($path, '/stat/sta') && is_array($reply['data'] ?? null)) {
+            $data = $reply['data'];
+            if (($data === [] && !is_array(json_decode($raw)->data ?? null))
+                || ($data !== [] && array_keys($data) !== range(0, count($data) - 1))) {
+                unset($reply['data']);
+            }
+        }
+        return [(int)curl_getinfo($curl, CURLINFO_HTTP_CODE), $reply];
     }
 }

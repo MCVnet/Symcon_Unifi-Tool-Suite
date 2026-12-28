@@ -2,7 +2,7 @@
 
 **Autor:** Matthias Vogel
 
-**[Version 1.0 · Build 11](https://github.com/MCVnet/Symcon_Unifi-Tool-Suite/releases/tag/v1.0.0)** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
+**Version 1.0 · Build 12** — Ein zentraler Controller und sieben Funktionsinstanzen für UniFi Network. Die Kommunikation läuft lokal über HTTPS. Kein Home Assistant, kein Cloud-Dienst, keine zusätzlichen PHP-Pakete. Die erste Version wurde mit Testdaten geprüft. Die Abnahme mit echter Hardware und Symcon-Konsole steht aus.
 
 [Funktionsvergleich und Schnittstellen](docs/Analyse.md) · [Symcon-Prüfung](docs/Symcon.md) · [Prüfprotokoll und Abnahme](docs/Tests.md) · [Änderungen](CHANGELOG.md)
 
@@ -191,6 +191,8 @@ Wenn möglich einen passenden DNS-Namen und eine vertrauenswürdige Zertifikatsk
 Der [cURL-Schlüsselabgleich](https://curl.se/libcurl/c/CURLOPT_PINNEDPUBLICKEY.html) ersetzt bei gesetztem Pin die Prüfung von Zertifikatskette, Gültigkeitszeitraum und Hostnamen. Ein anderer Schlüssel wird abgewiesen. Bei Schlüsselwechsel erneut unabhängig prüfen. Ein leeres Feld stellt die normale TLS-Prüfung wieder her.
 
 ## Fehlerbehebung
+
+- **Clientliste** — Bei HTTP 500 oder einer unbrauchbaren HTTP-200-Antwort folgt ein zweiter Leseversuch. Bleibt der Fehler bestehen, behält die Anwesenheit ihren letzten Stand. Prüfe den Instanzstatus und die Controller-Meldung. Bei wiederholten Serverfehlern vergleiche die Uhrzeiten mit dem Ereignisprotokoll von UniFi Network. Eine erfolgreiche leere Liste bleibt eine gültige Beobachtung.
 
 - **200** — Konfiguration, eindeutige MAC-Adressen, Anzahl der Geräte oder Portnummern prüfen.
 - **201** — Meldungen der Instanz und des Controllers prüfen. Bei cURL 60 Zertifikatskette und DNS-Namen, bei 28 Erreichbarkeit und Zeitlimit prüfen. Standardmäßig sind Zertifikatskette und Name erforderlich.

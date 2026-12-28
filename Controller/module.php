@@ -184,7 +184,7 @@ class UTSController extends IPSModule
                 $this->LogMessage($message, KL_WARNING);
                 $this->SetBuffer('LastError', $message);
             }
-            return json_encode(['error' => $message]);
+            return json_encode(['error' => $message, 'logged' => true]);
         } finally {
             IPS_SemaphoreLeave($lock);
         }

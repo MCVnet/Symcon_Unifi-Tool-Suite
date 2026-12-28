@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.0 – Build 12
+
+Clientliste bei HTTP 500, 502, 503, 504 oder fehlerhafter HTTP-200-Antwort einmal nach 350 ms erneut abrufen. Ungültige Antworten lösen keine Abwesenheit aus. Der Controller meldet die Fehlerart ohne doppelte Warnung in der Funktionsinstanz. Keine zusätzliche Wiederholung von Steuerbefehlen.
+
 ## 1.0 – Build 11 · 28.12.2026
 
 Erstes reguläres GitHub-Release (v1.0.0). Enthält alle Funktionen bis Build 10 und die bebilderte Anleitung für acht Instanzen. Gegenüber Build 10 bleiben Modul-IDs, Einstellungen und Funktionscode unverändert. Die vollständige Abnahme mit echter Hardware und die Store-Prüfung stehen aus.

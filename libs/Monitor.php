@@ -4,6 +4,8 @@ require_once __DIR__ . '/Bus.php';
 require_once __DIR__ . '/Fields.php';
 require_once __DIR__ . '/Settings.php';
 
+final class UTSReportedFailure extends RuntimeException {}
+
 trait UTSMonitor
 {
     use UTSFields;
@@ -14,6 +16,9 @@ trait UTSMonitor
         $response = $this->SendDataToParent(json_encode(['DataID' => UTSBus::REQUEST, 'op' => $op] + $parameters));
         $reply = json_decode((string)$response, true);
         if (!is_array($reply['data'] ?? null)) {
+            if (($reply['logged'] ?? false) === true) {
+                throw new UTSReportedFailure($reply['error']);
+            }
             throw new RuntimeException($reply['error'] ?? 'Keine Antwort vom Controller');
         }
         return $reply['data'];
@@ -61,7 +66,9 @@ trait UTSMonitor
         } catch (Throwable $e) {
             $this->SetStatus(201);
             $message = $e instanceof RuntimeException ? $e->getMessage() : 'Datenverarbeitung fehlgeschlagen';
-            if ($this->GetBuffer('PollError') !== $message) {
+            if ($e instanceof UTSReportedFailure) {
+                $this->SendDebug('UniFi', 'Abruf fehlgeschlagen. Siehe Meldung des Controllers.', 0);
+            } elseif ($this->GetBuffer('PollError') !== $message) {
                 $this->LogMessage($message, KL_WARNING);
                 $this->SetBuffer('PollError', $message);
             }
