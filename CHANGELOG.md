@@ -1,5 +1,9 @@
 # Änderungen
 
+## 1.0 – Build 11 · 28.12.2026
+
+Erstes reguläres GitHub-Release (v1.0.0). Enthält alle Funktionen bis Build 10 und die bebilderte Anleitung für acht Instanzen. Gegenüber Build 10 bleiben Modul-IDs, Einstellungen und Funktionscode unverändert. Die vollständige Abnahme mit echter Hardware und die Store-Prüfung stehen aus.
+
 ## 0.1 – Build 10
 
 UTS Internet zeigt Anbieter, Organisation, Internetstatus, Link und die letzte zuordenbare Geschwindigkeitsmessung getrennt für WAN 1 und WAN 2. Bestehende allgemeine Variablen bleiben erhalten.
